@@ -453,9 +453,60 @@ const main = async (): Promise<void> => {
     const homePage = await context.newPage()
     const homeErrors = trackErrors(homePage)
     await homePage.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' })
+    await homePage.locator('[data-home-controls]').waitFor({ state: 'visible' })
+    assert.equal(await homePage.locator('[data-home-card]:visible').count(), 8)
+    assert.equal(await homePage.locator('[data-home-article-grid]').getAttribute('data-view'), 'list')
+    const firstPageHref = await homePage.locator('[data-home-card]:visible .article-card__title a').first().getAttribute('href')
+
+    await homePage.locator('[data-home-pagination]').getByRole('button', { name: '2', exact: true }).click()
+    await homePage.waitForURL(url => url.searchParams.get('page') === '2')
+    const secondPageHref = await homePage.locator('[data-home-card]:visible .article-card__title a').first().getAttribute('href')
+    assert.notEqual(secondPageHref, firstPageHref)
+    await homePage.goBack()
+    await homePage.waitForFunction(() => !new URLSearchParams(location.search).has('page'))
+    assert.equal(await homePage.locator('[data-home-card]:visible .article-card__title a').first().getAttribute('href'), firstPageHref)
+
+    await homePage.locator('[data-home-view="grid"]').click()
+    assert.equal(await homePage.locator('[data-home-article-grid]').getAttribute('data-view'), 'grid')
+    assert.equal(new URL(homePage.url()).searchParams.get('view'), 'grid')
+
     await homePage.locator('[data-article-search]').fill('devflow')
-    assert.equal(await homePage.locator('[data-article-card]:visible').count(), 1)
+    await homePage.waitForFunction(() => document.querySelectorAll('[data-home-card]:not([hidden])').length === 1)
+    assert.equal(new URL(homePage.url()).searchParams.get('search'), 'devflow')
+    assert.match((await homePage.locator('[data-home-filter-label]').textContent()) || '', /devflow/)
+
+    await homePage.locator('[data-home-clear]').click()
+    await homePage.waitForFunction(() => document.querySelectorAll('[data-home-card]:not([hidden])').length === 8)
+    assert.equal(await homePage.locator('[data-home-welcome]').isVisible(), true)
+
+    await homePage.locator('[data-home-category="study"]').click()
+    await homePage.waitForFunction(() => new URLSearchParams(location.search).get('category') === 'study')
+    const studyCategories = await homePage.locator('[data-home-card]:visible').evaluateAll(cards => cards.map(card => (card as HTMLElement).dataset.category))
+    assert.ok(studyCategories.length > 0)
+    assert.ok(studyCategories.every(category => category === 'study'))
+
+    await homePage.locator('[data-article-search]').fill('no-such-article-keyword-xyz')
+    await homePage.waitForFunction(() => !document.querySelector('[data-home-empty]')?.hasAttribute('hidden'))
+    assert.equal(await homePage.locator('[data-home-card]:visible').count(), 0)
+
+    const failedImage = homePage.locator('[data-image-frame][data-image-state="loaded"] img').first()
+    if (await failedImage.count()) {
+      await failedImage.evaluate((image) => { (image as HTMLImageElement).src = 'data:image/png;base64,AAAA' })
+      await homePage.waitForFunction(() => document.querySelector('[data-image-frame][data-image-state="error"]'))
+    }
     assert.deepEqual(homeErrors, [])
+
+    const mobileHomePage = await context.newPage()
+    const mobileHomeErrors = trackErrors(mobileHomePage)
+    await mobileHomePage.setViewportSize({ width: 390, height: 844 })
+    await mobileHomePage.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' })
+    await mobileHomePage.locator('[data-home-controls]').waitFor({ state: 'visible' })
+    assert.equal(await mobileHomePage.locator('[data-home-article-grid]').getAttribute('data-view'), 'grid')
+    assert.equal(await mobileHomePage.locator('[data-home-view="grid"]').isVisible(), false)
+    const homeOverflow = await mobileHomePage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    assert.ok(homeOverflow <= 1, `home page overflows mobile viewport by ${homeOverflow}px`)
+    await mobileHomePage.close()
+    assert.deepEqual(mobileHomeErrors, [])
 
     const articlePage = await context.newPage()
     const articleErrors = trackErrors(articlePage)

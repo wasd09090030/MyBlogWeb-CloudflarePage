@@ -14,6 +14,7 @@ const href = buildArticlePath(article)
 const coverUrl = getArticleCoverUrl(article, mediaOrigin)
 const description = getArticleDescription(article, 170)
 const date = formatArticleDate(article.updatedAt || article.createdAt)
+const category = article.category.trim().toLowerCase()
 const searchText = [
   article.title,
   description,
@@ -22,11 +23,13 @@ const searchText = [
 ].join(' ').toLowerCase()
 ---
 
-<article class="article-card" data-article-card data-search-text={searchText}>
-  {coverUrl && (
-    <a class="article-card__media" href={href} tabindex="-1" aria-hidden="true">
+<article class="article-card" data-article-card data-home-card data-category={category} data-search-text={searchText}>
+  {coverUrl ? (
+    <a class="article-card__media" href={href} tabindex="-1" aria-hidden="true" data-image-frame>
       <img src={coverUrl} alt="" loading="lazy" decoding="async" />
     </a>
+  ) : (
+    <div class="article-card__media article-card__media--empty" aria-hidden="true"><span>No cover</span></div>
   )}
   <div class="article-card__body">
     <div class="article-card__meta">
@@ -40,5 +43,6 @@ const searchText = [
         {article.tags.slice(0, 4).map(tag => <span class="tag-chip">#{tag}</span>)}
       </div>
     )}
+    <a class="article-card__more" href={href}>阅读全文 <span aria-hidden="true">→</span></a>
   </div>
 </article>

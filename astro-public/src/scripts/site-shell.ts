@@ -89,17 +89,18 @@ updateHeader()
 const syncImageState = (image: HTMLImageElement) => {
   const frame = image.closest<HTMLElement>('[data-image-frame]')
   if (!frame) return
-  const finish = () => {
-    const failed = image.naturalWidth === 0
+  const finish = (failed: boolean) => {
     frame.dataset.imageState = failed ? 'error' : 'loaded'
     image.classList.toggle('is-image-loaded', !failed)
     image.classList.toggle('is-image-error', failed)
   }
-  if (image.complete) finish()
-  else {
-    image.addEventListener('load', finish, { once: true })
-    image.addEventListener('error', finish, { once: true })
+  if (image.complete && image.naturalWidth > 0) {
+    finish(false)
+    return
   }
+  if (image.complete && image.loading !== 'lazy') finish(true)
+  image.addEventListener('load', () => finish(false), { once: true })
+  image.addEventListener('error', () => finish(true), { once: true })
 }
 document.querySelectorAll<HTMLImageElement>('[data-image-frame] img').forEach(syncImageState)
 

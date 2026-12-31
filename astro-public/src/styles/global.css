@@ -8,5 +8,7 @@
 @import "./site-atmosphere.mobile.css";
 @import "./home-welcome.desktop.css";
 @import "./home-welcome.mobile.css";
+@import "./home-browser.desktop.css";
+@import "./home-browser.mobile.css";
 @import "./content.desktop.css";
 @import "./content.mobile.css";

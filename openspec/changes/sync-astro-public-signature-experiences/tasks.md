@@ -28,13 +28,13 @@
 
 ## 模块 4：首页文章浏览
 
-- [ ] 4.1 先新增 `tests/home-browser.test.ts`，覆盖关键词分词、分类匹配、8 篇分页、查询参数解析/构造和非法页码回退；运行 `npm test` 确认失败。
-- [ ] 4.2 实现 `src/lib/home-browser.ts` 纯函数，重新运行 `npm test` 至通过。
-- [ ] 4.3 改造 `index.astro` 和 `ArticleCard.astro`，输出分类、稳定图片状态、分类栏、结果提示、视图切换、分页和空状态静态壳。
-- [ ] 4.4 用 `src/scripts/home-browser.ts` 替换旧 `home-search.ts` 逻辑，实现搜索、分类、分页、列表/网格、URL 同步和 `popstate` 恢复。
-- [ ] 4.5 在成对 `home-browser.desktop.css` / `home-browser.mobile.css` 中实现交替列表、双列网格、移动单列、图片淡入和分页过渡。
-- [ ] 4.6 扩展 `browser-smoke.ts`，验证分类 URL、搜索分页、返回恢复、清除筛选、桌面/移动默认视图、图片失败占位与无结果状态。
-- [ ] 4.7 运行模块验证：`npm test && npm run check && npm run build && npm run test:browser`。
+- [x] 4.1 先新增 `tests/home-browser.test.ts`，覆盖关键词分词、分类匹配、8 篇分页、查询参数解析/构造和非法页码回退；运行 `npm test` 确认失败。
+- [x] 4.2 实现 `src/lib/home-browser.ts` 纯函数，重新运行 `npm test` 至通过。
+- [x] 4.3 改造 `index.astro` 和 `ArticleCard.astro`，输出分类、稳定图片状态、分类栏、结果提示、视图切换、分页和空状态静态壳。
+- [x] 4.4 用 `src/scripts/home-browser.ts` 替换旧 `home-search.ts` 逻辑，实现搜索、分类、分页、列表/网格、URL 同步和 `popstate` 恢复。
+- [x] 4.5 在成对 `home-browser.desktop.css` / `home-browser.mobile.css` 中实现交替列表、双列网格、移动单列、图片淡入和分页过渡。
+- [x] 4.6 扩展 `browser-smoke.ts`，验证分类 URL、搜索分页、返回恢复、清除筛选、桌面/移动默认视图、图片失败占位与无结果状态。
+- [x] 4.7 运行模块验证：`npm test && npm run check && npm run build && npm run test:browser`。
 
 ## 模块 5：文章阅读辅助
 

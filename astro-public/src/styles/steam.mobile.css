@@ -1,0 +1,57 @@
+@media (max-width: 992px) {
+  .steam-card,
+  .steam-favorite,
+  .steam-recent,
+  .steam-card[data-span='7'],
+  .steam-card[data-span='5'],
+  .steam-card[data-span='8'],
+  .steam-card[data-span='4'] { grid-column: span 12; }
+
+  .steam-rail__stats { order: 3; width: 100%; gap: 0.9rem; }
+  .steam-rail__stats li { flex: 1; }
+  .steam-rating-layout { grid-template-columns: 1fr; }
+  .steam-rating-summary { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 1rem; align-items: center; }
+  .steam-histogram { margin-top: 0; }
+  .steam-shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .steam-rarest { grid-template-columns: 1fr 1fr; }
+  .steam-wishlist--preview { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 768px) {
+  .steam-page-header h1 { font-size: clamp(2.15rem, 11vw, 3.4rem); }
+  .steam-rail__end { margin-left: 0; width: 100%; justify-content: space-between; }
+  .steam-rail__stats { flex-wrap: wrap; }
+  .steam-rail__stats li { flex: 1 1 42%; }
+  .steam-favorite__content { grid-template-columns: 1fr; grid-template-areas: 'eyebrow' 'title' 'quote' 'art' 'stats' 'chips'; padding: 1.35rem; gap: 0.45rem; }
+  .steam-favorite__art { max-width: 23rem; margin-top: 0.6rem; }
+  .steam-favorite__title { font-size: clamp(1.75rem, 8vw, 2.5rem); }
+  .steam-collector { grid-template-columns: 1fr; }
+  .steam-rating-row { grid-template-columns: 4.6rem minmax(0, 1fr) 2.6rem; }
+  .steam-rating-scale { display: none; }
+  .steam-rating-summary { grid-template-columns: 1fr; gap: 0.75rem; }
+  .steam-recent__rail .steam-play { flex-basis: 78vw; }
+  .steam-recent__rail .steam-play--lead { flex-basis: 82vw; }
+  .steam-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .steam-rarest { grid-template-columns: 1fr; }
+  .steam-rare--lead { grid-column: auto; }
+  .steam-wishlist--preview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .steam-detail-panel { padding: 0.8rem; }
+  .steam-load { align-items: flex-start; flex-direction: column; gap: 0.55rem; }
+}
+
+@media (max-width: 576px) {
+  .steam-rail { padding: 0.75rem; }
+  .steam-rail__stats strong { font-size: 0.95rem; }
+  .steam-rail__stats span { font-size: 0.62rem; }
+  .steam-collector__rows { grid-template-columns: 1fr 1fr; }
+  .steam-rank { grid-template-columns: 1.2rem 2.4rem minmax(0, 1fr) 3.4rem; gap: 0.45rem; }
+  .steam-rank .steam-cover { border-radius: 0.35rem; }
+  .steam-perfect-row { grid-template-columns: 3.8rem minmax(0, 1fr) 2.4rem; gap: 0.45rem; }
+  .steam-rating-row { grid-template-columns: 4rem minmax(0, 1fr) 2.3rem; gap: 0.45rem; }
+  .steam-wishlist--preview { grid-template-columns: 1fr; }
+  .steam-wishlist--detail { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .steam-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .steam-detail-title { font-size: 2rem; }
+  .steam-section-header { align-items: flex-start; flex-direction: column; gap: 0.35rem; }
+  .steam-more-link { align-self: flex-start; }
+}

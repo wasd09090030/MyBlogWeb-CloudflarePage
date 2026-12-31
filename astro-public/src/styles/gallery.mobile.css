@@ -1,0 +1,29 @@
+@media (max-width: 992px) {
+  .gallery-featured__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gallery-masonry { columns: 3 180px; }
+  .gallery-loading { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 768px) {
+  .gallery-header h1 { font-size: clamp(2.15rem, 11vw, 3.4rem); }
+  .gallery-tabs { align-items: flex-start; padding: 0.55rem; }
+  .gallery-status { width: 100%; margin-left: 0; padding-inline: 0.25rem; }
+  .gallery-masonry { columns: 2 150px; column-gap: 0.65rem; }
+  .gallery-card { margin-bottom: 0.65rem; border-radius: 0.7rem; }
+  .gallery-featured__grid { gap: 0.6rem; }
+  .gallery-month { margin-bottom: 2.2rem; }
+  .gallery-lightbox__stage { gap: 0.35rem; padding: 4.2rem 0.5rem 1.5rem; }
+  .gallery-lightbox__stage img { max-width: 94vw; max-height: 78vh; }
+  .gallery-lightbox__nav { width: 2.25rem; height: 2.25rem; }
+}
+
+@media (max-width: 576px) {
+  .gallery-tab { padding: 0.45rem 0.72rem; font-size: 0.78rem; }
+  .gallery-tab span { min-width: 1.3rem; height: 1.2rem; }
+  .gallery-masonry { columns: 2 130px; column-gap: 0.5rem; }
+  .gallery-card { margin-bottom: 0.5rem; border-radius: 0.55rem; }
+  .gallery-featured__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gallery-lightbox__toolbar { padding: 0.8rem; }
+  .gallery-lightbox__actions button { padding: 0.35rem 0.55rem; font-size: 0.72rem; }
+  .gallery-lightbox__stage img { max-height: 74vh; }
+}

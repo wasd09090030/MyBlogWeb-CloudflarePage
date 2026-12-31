@@ -1,0 +1,20 @@
+---
+import type { ArticleHeading } from '../lib/article-renderer.ts'
+
+interface Props {
+  headings: ArticleHeading[]
+}
+
+const { headings } = Astro.props
+---
+
+<aside class="article-toc" aria-label="文章目录">
+  <p class="article-toc__title">目录</p>
+  <ol class="article-toc__list">
+    {headings.map(heading => (
+      <li class:list={['article-toc__item', `article-toc__item--h${heading.depth}`]}>
+        <a class="article-toc__link" href={`#${heading.id}`}>{heading.text}</a>
+      </li>
+    ))}
+  </ol>
+</aside>

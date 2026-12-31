@@ -1,0 +1,44 @@
+---
+import type { BlogArticleSnapshot } from '../lib/blog-api.ts'
+import { formatArticleDate } from '../lib/article-routes.ts'
+import { getArticleCoverUrl, getArticleDescription, getCategoryLabel } from '../lib/article-display.ts'
+import { buildArticlePath } from '../lib/article-routes.ts'
+
+interface Props {
+  article: BlogArticleSnapshot
+  mediaOrigin: string
+}
+
+const { article, mediaOrigin } = Astro.props
+const href = buildArticlePath(article)
+const coverUrl = getArticleCoverUrl(article, mediaOrigin)
+const description = getArticleDescription(article, 170)
+const date = formatArticleDate(article.updatedAt || article.createdAt)
+const searchText = [
+  article.title,
+  description,
+  getCategoryLabel(article.category),
+  ...article.tags
+].join(' ').toLowerCase()
+---
+
+<article class="article-card" data-article-card data-search-text={searchText}>
+  {coverUrl && (
+    <a class="article-card__media" href={href} tabindex="-1" aria-hidden="true">
+      <img src={coverUrl} alt="" loading="lazy" decoding="async" />
+    </a>
+  )}
+  <div class="article-card__body">
+    <div class="article-card__meta">
+      <span class="article-card__category">{getCategoryLabel(article.category)}</span>
+      {date && <time datetime={date}>{date}</time>}
+    </div>
+    <h2 class="article-card__title"><a href={href}>{article.title}</a></h2>
+    <p class="article-card__summary">{description}</p>
+    {article.tags.length > 0 && (
+      <div class="article-card__tags" aria-label="文章标签">
+        {article.tags.slice(0, 4).map(tag => <span class="tag-chip">#{tag}</span>)}
+      </div>
+    )}
+  </div>
+</article>

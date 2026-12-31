@@ -1,0 +1,65 @@
+---
+import { getCollection } from 'astro:content'
+
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import { renderArticleMarkdown } from '../../lib/article-renderer.ts'
+
+const moodLabels: Record<string, string> = {
+  happy: '开心', excited: '兴奋', calm: '平静', busy: '忙碌', tired: '疲惫', cozy: '惬意', pensive: '沉思'
+}
+const weatherLabels: Record<string, string> = {
+  sunny: '晴', cloudy: '多云', overcast: '阴', rain: '雨', thunder: '雷阵雨', haze: '雾霾'
+}
+
+const rawEntries = (await getCollection('diary'))
+  .map(entry => entry.data)
+  .filter(entry => entry.isPublic)
+  .sort((a, b) => b.entryDate.localeCompare(a.entryDate))
+
+const entries = []
+for (const entry of rawEntries) {
+  const rendered = await renderArticleMarkdown(entry.contentMarkdown, { renderMermaid: false })
+  entries.push({ ...entry, html: rendered.html })
+}
+
+const years = [...new Set(entries.map(entry => entry.entryDate.slice(0, 4)))].sort().reverse()
+const weekday = (date: string) => ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][new Date(`${date}T00:00:00Z`).getUTCDay()]
+---
+
+<BaseLayout title="每日日记" description="记录每一天的生活碎碎念。">
+  <section class="diary-page">
+    <header class="page-hero">
+      <p class="home-hero__eyebrow">Diary · Notes</p>
+      <h1>每日日记</h1>
+      <p>记录每一天的生活碎碎念，共 {entries.length} 篇。</p>
+      <div class="diary-year-nav" aria-label="按年份跳转">
+        {years.map(year => <a href={`#year-${year}`}>{year}</a>)}
+      </div>
+    </header>
+
+    <div class="diary-feed">
+      {entries.map(entry => (
+        <article class="diary-entry" id={`diary-${entry.entryDate}`}>
+          <aside class="diary-entry__date" aria-label={entry.entryDate}>
+            <strong>{entry.entryDate.slice(8, 10)}</strong>
+            <span>{weekday(entry.entryDate)}</span>
+            <small>{entry.entryDate.slice(0, 7)}</small>
+          </aside>
+          <div class="diary-entry__card">
+            <div class="diary-entry__meta">
+              <span>{moodLabels[entry.mood] || '平静'}</span>
+              <span>{weatherLabels[entry.weather] || '晴'}</span>
+              {entry.location && <span>{entry.location}</span>}
+            </div>
+            <div class="article-prose article-prose--legacy" set:html={entry.html} />
+            {entry.tags.length > 0 && (
+              <div class="article-card__tags">
+                {entry.tags.map(tag => <span class="tag-chip">#{tag}</span>)}
+              </div>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

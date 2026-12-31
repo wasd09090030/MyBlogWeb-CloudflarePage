@@ -1,0 +1,202 @@
+---
+interface Props {
+  articleId: number
+  apiBase: string
+}
+
+const { articleId, apiBase } = Astro.props
+---
+
+<section class="article-comments" data-comments data-article-id={articleId} data-api-base={apiBase}>
+  <div class="article-comments__header">
+    <div>
+      <p class="article-comments__eyebrow">Discussion</p>
+      <h2>评论</h2>
+    </div>
+    <p class="article-comments__status" data-comments-status>正在加载评论…</p>
+  </div>
+
+  <form class="comment-form" data-comment-form>
+    <div class="comment-form__row">
+      <label>
+        <span>昵称</span>
+        <input name="author" type="text" autocomplete="name" maxlength="80" required />
+      </label>
+      <label>
+        <span>邮箱（可选，不公开）</span>
+        <input name="email" type="email" autocomplete="email" maxlength="160" />
+      </label>
+    </div>
+    <label>
+      <span>网站（可选）</span>
+      <input name="website" type="url" inputmode="url" maxlength="240" placeholder="https://example.com" />
+    </label>
+    <label>
+      <span>评论内容</span>
+      <textarea name="content" rows="5" maxlength="1000" required></textarea>
+    </label>
+    <div class="comment-form__actions">
+      <p class="comment-form__message" data-comment-message role="status"></p>
+      <button type="submit" disabled data-comment-submit>提交评论</button>
+    </div>
+    <noscript><p class="comment-form__message">启用 JavaScript 后才能提交评论。</p></noscript>
+  </form>
+
+  <div class="comment-list" data-comment-list></div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-comments]')
+
+  if (root) {
+    const articleId = Number(root.dataset.articleId)
+    const base = (root.dataset.apiBase || '').replace(/\/$/, '')
+    const status = root.querySelector<HTMLElement>('[data-comments-status]')
+    const list = root.querySelector<HTMLElement>('[data-comment-list]')
+    const form = root.querySelector<HTMLFormElement>('[data-comment-form]')
+    const submit = root.querySelector<HTMLButtonElement>('[data-comment-submit]')
+    const message = root.querySelector<HTMLElement>('[data-comment-message]')
+
+    type Comment = {
+      id: number
+      content: string
+      author: string
+      website?: string | null
+      parentId?: number | null
+      likes: number
+      createdAt: string
+    }
+
+    const api = (path: string, init?: RequestInit) => fetch(`${base}${path}`, {
+      ...init,
+      headers: {
+        ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+        ...init?.headers
+      }
+    })
+
+    const formatDate = (value: string) => {
+      const date = new Date(value)
+      if (Number.isNaN(date.getTime())) return ''
+      return new Intl.DateTimeFormat('zh-CN', {
+        timeZone: 'Asia/Shanghai',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).format(date)
+    }
+
+    const createCommentElement = (comment: Comment) => {
+      const item = document.createElement('article')
+      item.className = 'comment-item'
+      if (comment.parentId) item.classList.add('comment-item--reply')
+
+      const avatar = document.createElement('div')
+      avatar.className = 'comment-item__avatar'
+      avatar.textContent = (comment.author || '访').trim().slice(0, 1).toUpperCase()
+
+      const body = document.createElement('div')
+      body.className = 'comment-item__body'
+      const meta = document.createElement('div')
+      meta.className = 'comment-item__meta'
+      const author = document.createElement('strong')
+      if (comment.website && /^https?:\/\//i.test(comment.website)) {
+        const link = document.createElement('a')
+        link.href = comment.website
+        link.rel = 'nofollow noopener noreferrer'
+        link.target = '_blank'
+        link.textContent = comment.author
+        author.append(link)
+      } else {
+        author.textContent = comment.author
+      }
+      const time = document.createElement('time')
+      time.dateTime = comment.createdAt
+      time.textContent = formatDate(comment.createdAt)
+      meta.append(author, time)
+
+      const content = document.createElement('p')
+      content.className = 'comment-item__content'
+      content.textContent = comment.content
+
+      const actions = document.createElement('div')
+      actions.className = 'comment-item__actions'
+      const like = document.createElement('button')
+      like.type = 'button'
+      like.textContent = `赞 ${comment.likes || 0}`
+      like.addEventListener('click', async () => {
+        like.disabled = true
+        try {
+          const response = await api(`/comments/${comment.id}/like`, { method: 'POST' })
+          if (!response.ok) throw new Error()
+          const updated = await response.json() as Pick<Comment, 'likes'>
+          comment.likes = Number(updated.likes) || 0
+          like.textContent = `赞 ${comment.likes}`
+        } catch {
+          like.textContent = '点赞失败'
+        } finally {
+          like.disabled = false
+        }
+      })
+      actions.append(like)
+      body.append(meta, content, actions)
+      item.append(avatar, body)
+      return item
+    }
+
+    const loadComments = async () => {
+      if (!list || !status) return
+      try {
+        const response = await api(`/comments/article/${articleId}`)
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        const comments = await response.json() as Comment[]
+        list.replaceChildren(...comments.map(createCommentElement))
+        status.textContent = comments.length > 0 ? `${comments.length} 条评论` : '还没有评论'
+      } catch {
+        status.textContent = '评论暂时无法加载'
+      }
+    }
+
+    if (form && submit) {
+      submit.disabled = false
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault()
+        if (message) message.textContent = ''
+        const data = new FormData(form)
+        const payload = {
+          articleId,
+          author: String(data.get('author') || '').trim(),
+          email: String(data.get('email') || '').trim(),
+          website: String(data.get('website') || '').trim(),
+          content: String(data.get('content') || '').trim()
+        }
+        if (!payload.author || !payload.content) {
+          if (message) message.textContent = '请填写昵称和评论内容。'
+          return
+        }
+        submit.disabled = true
+        try {
+          const response = await api('/comments', {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          })
+          if (!response.ok) {
+            const error = await response.json().catch(() => ({})) as { statusMessage?: string, message?: string }
+            throw new Error(error.statusMessage || error.message || `HTTP ${response.status}`)
+          }
+          form.reset()
+          if (message) message.textContent = '评论已提交，审核通过后会显示在这里。'
+        } catch (error) {
+          if (message) message.textContent = error instanceof Error ? error.message : '评论提交失败，请稍后重试。'
+        } finally {
+          submit.disabled = false
+        }
+      })
+    }
+
+    void loadComments()
+  }
+</script>

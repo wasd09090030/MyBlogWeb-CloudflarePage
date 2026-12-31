@@ -1,0 +1,40 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import { PUBLIC_BLOG_API_BASE, SITE_URL } from '../../config/site.ts'
+import '../../styles/steam.desktop.css'
+import '../../styles/steam.mobile.css'
+
+const description = '完整 Steam 愿望单：按加入时间排序，并显示已经等待的天数。'
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: '愿望单 · 游戏档案',
+  description,
+  url: `${SITE_URL}/games/wishlist`
+}
+---
+
+<BaseLayout title="愿望单 · 游戏档案" description={description} canonicalPath="/games/wishlist" jsonLd={jsonLd}>
+  <main class="steam-page steam-detail" data-steam-wishlist data-api-base={PUBLIC_BLOG_API_BASE}>
+    <header class="steam-detail-head">
+      <a class="steam-back" href="/games">← 游戏档案</a>
+      <h1 class="steam-detail-title">愿望单</h1>
+      <p class="steam-detail-meta" data-steam-meta></p>
+    </header>
+
+    <div class="steam-skeleton steam-skeleton--detail" data-steam-loading aria-hidden="true"><div></div></div>
+    <div data-steam-state hidden></div>
+
+    <section class="steam-detail-panel" data-steam-content hidden>
+      <div data-steam-list></div>
+      <div class="steam-load" data-steam-load hidden>
+        <p data-steam-load-hint></p>
+        <button type="button" data-steam-load-button>加载更多</button>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  import '../../scripts/steam-wishlist.ts'
+</script>

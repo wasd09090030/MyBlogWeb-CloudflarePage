@@ -1,0 +1,44 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import { PUBLIC_BLOG_API_BASE, SITE_URL } from '../../config/site.ts'
+import '../../styles/steam.desktop.css'
+import '../../styles/steam.mobile.css'
+
+const description = '完整游玩时长榜单：库内每一款有记录的游戏，按总时长或近两周时长排序。'
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: '游玩时长 · 游戏档案',
+  description,
+  url: `${SITE_URL}/games/playtime`
+}
+---
+
+<BaseLayout title="游玩时长 · 游戏档案" description={description} canonicalPath="/games/playtime" jsonLd={jsonLd}>
+  <main class="steam-page steam-detail" data-steam-playtime data-api-base={PUBLIC_BLOG_API_BASE}>
+    <header class="steam-detail-head">
+      <a class="steam-back" href="/games">← 游戏档案</a>
+      <h1 class="steam-detail-title">游玩时长</h1>
+      <p class="steam-detail-meta" data-steam-meta></p>
+      <nav class="steam-sort-nav" aria-label="游玩时长排序">
+        <a href="/games/playtime" data-playtime-sort="total">按总时长</a>
+        <a href="/games/playtime?sort=recent" data-playtime-sort="recent">按近两周</a>
+      </nav>
+    </header>
+
+    <div class="steam-skeleton steam-skeleton--detail" data-steam-loading aria-hidden="true"><div></div></div>
+    <div data-steam-state hidden></div>
+
+    <section class="steam-detail-panel" data-steam-content hidden>
+      <div data-steam-list></div>
+      <div class="steam-load" data-steam-load hidden>
+        <p data-steam-load-hint></p>
+        <button type="button" data-steam-load-button>加载更多</button>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  import '../../scripts/steam-playtime.ts'
+</script>

@@ -1,0 +1,43 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import { PUBLIC_BLOG_API_BASE, SITE_URL } from '../../config/site.ts'
+import '../../styles/steam.desktop.css'
+import '../../styles/steam.mobile.css'
+
+const description = '完整评分列表：分数分布、最高分，以及每一款游戏的一句短评。'
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: '我的评分 · 游戏档案',
+  description,
+  url: `${SITE_URL}/games/ratings`
+}
+---
+
+<BaseLayout title="我的评分 · 游戏档案" description={description} canonicalPath="/games/ratings" jsonLd={jsonLd}>
+  <main class="steam-page steam-detail" data-steam-ratings data-api-base={PUBLIC_BLOG_API_BASE}>
+    <header class="steam-detail-head">
+      <a class="steam-back" href="/games">← 游戏档案</a>
+      <h1 class="steam-detail-title">我的评分</h1>
+      <p class="steam-detail-meta" data-steam-meta></p>
+    </header>
+
+    <div class="steam-skeleton steam-skeleton--detail" data-steam-loading aria-hidden="true"><div></div></div>
+    <div data-steam-state hidden></div>
+
+    <section class="steam-detail-panel steam-rating-layout" data-steam-content hidden>
+      <div data-steam-rating-summary></div>
+      <div>
+        <div data-steam-rating-list></div>
+        <div class="steam-load" data-steam-load hidden>
+          <p data-steam-load-hint></p>
+          <button type="button" data-steam-load-button>加载更多</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  import '../../scripts/steam-ratings.ts'
+</script>

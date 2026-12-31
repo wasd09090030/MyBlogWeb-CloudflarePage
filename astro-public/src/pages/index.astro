@@ -1,0 +1,70 @@
+---
+import { getCollection } from 'astro:content'
+
+import ArticleCard from '../components/ArticleCard.astro'
+import BaseLayout from '../layouts/BaseLayout.astro'
+import { BLOG_MEDIA_ORIGIN, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '../config/site.ts'
+import { getArticleSortTimestamp } from '../lib/article-display.ts'
+
+const articles = (await getCollection('articles'))
+  .map(entry => entry.data)
+  .sort((a, b) => getArticleSortTimestamp(b) - getArticleSortTimestamp(a))
+
+const categoryCount = new Set(articles.map(article => article.category)).size
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: SITE_NAME,
+  url: SITE_URL,
+  description: SITE_DESCRIPTION,
+  inLanguage: 'zh-CN'
+}
+---
+
+<BaseLayout title="首页" description={SITE_DESCRIPTION} canonicalPath="/" jsonLd={jsonLd}>
+  <section class="home-hero">
+    <div>
+      <p class="home-hero__eyebrow">Personal notebook · 2026</p>
+      <h1>记录技术、游戏与创作。</h1>
+      <p class="home-hero__description">
+        这里收录 {articles.length} 篇公开文章。页面在构建期生成，内容变更后通过现有后台触发静态站重建。
+      </p>
+      <form class="home-search" data-home-search hidden>
+        <label for="article-search">搜索文章</label>
+        <div class="home-search__control">
+          <input id="article-search" type="search" placeholder="搜索标题、标签或摘要" autocomplete="off" data-article-search />
+          <span data-search-count>{articles.length} 篇</span>
+        </div>
+      </form>
+    </div>
+    <div class="home-stats" aria-label="站点统计">
+      <div class="home-stat"><strong>{articles.length}</strong><span>公开文章</span></div>
+      <div class="home-stat"><strong>{categoryCount}</strong><span>内容分类</span></div>
+    </div>
+  </section>
+
+  <section id="articles" aria-labelledby="articles-title">
+    <div class="section-heading">
+      <div>
+        <p class="home-hero__eyebrow">Latest notes</p>
+        <h2 id="articles-title">全部文章</h2>
+      </div>
+      <p>按最近更新时间排序</p>
+    </div>
+
+    {articles.length > 0 ? (
+      <div class="article-grid">
+        {articles.map(article => (
+          <ArticleCard article={article} mediaOrigin={BLOG_MEDIA_ORIGIN} />
+        ))}
+      </div>
+    ) : (
+      <p class="empty-state">暂时没有公开文章。</p>
+    )}
+    <p class="empty-state" data-search-empty hidden>没有找到匹配的文章。</p>
+  </section>
+</BaseLayout>
+
+<script>
+  import '../scripts/home-search.ts'
+</script>

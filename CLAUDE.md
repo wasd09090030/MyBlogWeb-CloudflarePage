@@ -149,6 +149,7 @@ npx wrangler secret put CLOUDFLARE_ACCOUNT_ID --config wrangler.toml
 - 本地验证：`cd nuxt-admin && npm run check:free-config && npm run check:mcp`、`cd blog-mcp && npm run smoke`。`npm run typecheck` 在本仓库有 12 个**既有**错误（`app/pages/admin/diary|gaming/*`、`server/domain/articles|assets|diary.ts`），不是本模块的绿色门禁——判断标准是"没有新增错误"，不要声称它通过。
 
 **修改工具时**：新增/修改任一工具必须同时改 `blog-mcp/src/tools.js`（名称、描述、schema）与 `blog-mcp/README.md` 的工具表，并更新 `blog-mcp/scripts/smoke.mjs` 里的工具清单断言。工具描述是给模型看的提示，必须与真实行为一致（写操作要写"会直接修改线上数据"、`diary_upsert` 要写"默认不公开"、`image_upload` 要写"公开可访问"）。
+**提交标准**:作者不使用home目录下的git凭证内容，以署名codex智能体(以此类推)等作为提交作者（本项目独立的提交标准）
 
 ## 关键文件
 

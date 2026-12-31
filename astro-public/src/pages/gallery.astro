@@ -1,0 +1,78 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import { BLOG_MEDIA_ORIGIN, PUBLIC_BLOG_API_BASE, SITE_NAME, SITE_URL } from '../config/site.ts'
+import '../styles/gallery.desktop.css'
+import '../styles/gallery.mobile.css'
+
+const description = '图片与游戏截图归档，按时间轴浏览，支持分类筛选和全屏预览。'
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: '图片画廊',
+  description,
+  url: `${SITE_URL}/gallery`,
+  isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL }
+}
+---
+
+<BaseLayout title="图片画廊" description={description} canonicalPath="/gallery" jsonLd={jsonLd}>
+  <div
+    class="gallery-page"
+    data-gallery-root
+    data-api-base={PUBLIC_BLOG_API_BASE}
+    data-media-origin={BLOG_MEDIA_ORIGIN}
+  >
+    <header class="gallery-header">
+      <p class="gallery-eyebrow">Gallery · Visual archive</p>
+      <h1>图片画廊</h1>
+      <p>收藏创作与游戏截图，按月份整理。点击任意图片可进入全屏浏览。</p>
+    </header>
+
+    <div class="gallery-tabs" role="tablist" aria-label="画廊分类" data-gallery-tabs hidden>
+      <button class="gallery-tab is-active" type="button" role="tab" aria-selected="true" data-gallery-tab="artwork">
+        Awesome artwork <span data-gallery-count="artwork">0</span>
+      </button>
+      <button class="gallery-tab" type="button" role="tab" aria-selected="false" data-gallery-tab="game">
+        Game screenshot <span data-gallery-count="game">0</span>
+      </button>
+      <p class="gallery-status" data-gallery-status role="status" aria-live="polite">正在加载画廊…</p>
+    </div>
+
+    <div class="gallery-loading" data-gallery-loading aria-hidden="true">
+      <span></span><span></span><span></span><span></span>
+    </div>
+
+    <section class="gallery-featured" data-gallery-featured hidden aria-labelledby="gallery-featured-title"></section>
+    <div data-gallery-timeline></div>
+
+    <div class="gallery-empty" data-gallery-empty hidden>
+      <h2>这个分类暂时没有图片</h2>
+      <p>切换到其他分类看看。</p>
+    </div>
+
+    <div class="gallery-error" data-gallery-error hidden role="alert">
+      <h2>画廊暂时无法加载</h2>
+      <p>请稍后重试，或检查网络连接。</p>
+      <button type="button" data-gallery-retry>重新加载</button>
+    </div>
+  </div>
+
+  <dialog class="gallery-lightbox" data-gallery-lightbox aria-label="图片全屏预览">
+    <div class="gallery-lightbox__toolbar">
+      <span data-lightbox-counter>1 / 1</span>
+      <div class="gallery-lightbox__actions">
+        <button type="button" data-lightbox-zoom>放大</button>
+        <button type="button" data-lightbox-close aria-label="关闭预览">关闭</button>
+      </div>
+    </div>
+    <div class="gallery-lightbox__stage">
+      <button class="gallery-lightbox__nav gallery-lightbox__nav--prev" type="button" data-lightbox-prev aria-label="上一张">←</button>
+      <img data-lightbox-image alt="" />
+      <button class="gallery-lightbox__nav gallery-lightbox__nav--next" type="button" data-lightbox-next aria-label="下一张">→</button>
+    </div>
+  </dialog>
+</BaseLayout>
+
+<script>
+  import '../scripts/gallery.ts'
+</script>

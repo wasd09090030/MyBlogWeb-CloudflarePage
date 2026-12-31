@@ -1,0 +1,66 @@
+---
+import { getCollection } from 'astro:content'
+
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import { buildArticlePath, formatArticleDate } from '../../lib/article-routes.ts'
+
+const articles = (await getCollection('articles'))
+  .map(entry => entry.data)
+  .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+
+const monthGroups = new Map<string, typeof articles>()
+for (const article of articles) {
+  const date = formatArticleDate(article.createdAt || article.updatedAt)
+  const key = date ? date.slice(0, 7) : 'unknown'
+  if (!monthGroups.has(key)) monthGroups.set(key, [])
+  monthGroups.get(key)!.push(article)
+}
+
+const tagCounts = new Map<string, number>()
+for (const article of articles) {
+  for (const tag of article.tags) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1)
+}
+const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
+---
+
+<BaseLayout title="文章归档" description="按时间浏览 WyrmKk 的全部文章与标签。">
+  <section class="archive-page">
+    <header class="page-hero">
+      <p class="home-hero__eyebrow">Archive · Timeline</p>
+      <h1>文章归档</h1>
+      <p>按时间线浏览全部 {articles.length} 篇文章。</p>
+    </header>
+
+    <div class="archive-layout">
+      <div class="archive-timeline">
+        {[...monthGroups.entries()].map(([month, entries]) => (
+          <section class="archive-month">
+            <h2>{month === 'unknown' ? '未知时间' : month.replace('-', ' 年 ') + ' 月'}</h2>
+            <div class="archive-month__articles">
+              {entries.map(article => (
+                <article class="archive-entry">
+                  <time datetime={formatArticleDate(article.createdAt || article.updatedAt)}>
+                    {formatArticleDate(article.createdAt || article.updatedAt).slice(8, 10) || '—'}
+                  </time>
+                  <div>
+                    <h3><a href={buildArticlePath(article)}>{article.title}</a></h3>
+                    <p>{article.aiSummary || '阅读全文'}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+
+      <aside class="archive-tags" aria-label="文章标签">
+        <h2>标签</h2>
+        <div class="archive-tags__cloud">
+          {tags.map(([tag, count]) => (
+            <span class="tag-chip">#{tag} <small>{count}</small></span>
+          ))}
+        </div>
+      </aside>
+    </div>
+  </section>
+</BaseLayout>

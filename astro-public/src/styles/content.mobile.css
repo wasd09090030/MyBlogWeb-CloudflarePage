@@ -1,0 +1,39 @@
+@media (max-width: 768px) {
+  .article-prose .content-alert,
+  .article-prose .content-tabs,
+  .article-prose .content-steps,
+  .article-prose .content-collapse,
+  .article-prose .content-image,
+  .article-prose .content-embed,
+  .article-prose .content-link-card,
+  .article-prose .content-github-card,
+  .article-prose .content-playground,
+  .article-prose .content-image-comparison,
+  .article-prose .content-spoiler,
+  .article-prose .content-unsupported {
+    margin-block: 1rem;
+  }
+
+  .article-prose .content-image-comparison {
+    grid-template-columns: 1fr;
+  }
+
+  .article-prose .content-tabs__panel,
+  .article-prose .content-collapse__body,
+  .article-prose .content-spoiler__body {
+    padding: 0.85rem;
+  }
+
+  .article-prose .content-playground__header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .article-prose .content-playground__meta {
+    width: 100%;
+  }
+
+  .article-prose .content-playground__actions {
+    width: 100%;
+  }
+}

@@ -1,0 +1,94 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+
+const profile = {
+  name: 'WyrmKk',
+  role: 'Developer & Gamer',
+  description: '热衷探索，最爱白嫖；常年开摆，偶尔奋起，三天写代码两天查 Bug。',
+  tags: ['大学生', '全栈', '.NET', 'Vue/Nuxt', 'Astro', '开源爱好者', '休闲玩家', 'Duelist', '宝藏猎人', 'galgame高手', 'PJSK低手', '赤石大王'],
+  location: 'Jiangsu, CN'
+}
+
+const highlights = [
+  { title: '前端开发', description: '关注内容架构、交互体验与静态性能。' },
+  { title: '后端架构', description: '使用 .NET、Node.js 与 Cloudflare Workers 构建稳健 API。' },
+  { title: 'Deployment & DevOps', description: '围绕 Cloudflare、Docker 与自动化发布维护个人项目。' }
+]
+
+const projects = [
+  { title: 'Blog API', description: 'Cloudflare Workers + D1 博客 API，承载认证、文章、评论、画廊与 Steam 快照。', status: 'LIVE', tags: ['Cloudflare Workers', 'D1', 'TypeScript'], href: 'https://github.com/wasd09090030/MyBlogWeb-CloudflarePage' },
+  { title: 'Astro Blog Client', description: '以 Astro 7、Comark 和原生 TypeScript 重构的纯静态博客前台。', status: 'MIGRATING', tags: ['Astro', 'Comark', 'Tailwind CSS'], href: '/' },
+  { title: 'Anime Gallery', description: '二次元图片画廊，支持瀑布流、灯箱与沉浸式图片浏览。', status: 'NEW', tags: ['Astro', 'Images', 'Interaction'], href: '/gallery' },
+  { title: 'Unity2D Mario Game', description: '类似马里奥的 2D 平台跳跃游戏，包含三个关卡和不同敌人设计。', status: 'PLAYABLE', tags: ['Unity2D', 'WebGL', 'C#'], href: 'https://yefei-gao.itch.io/the-homecoming-adventure-of-little-orange' },
+  { title: 'RAG AI Chatbot', description: '基于检索增强生成的故事生成应用，支持上下文与多轮对话。', status: 'BETA', tags: ['Python', 'LangChain', 'Vue 3'] },
+  { title: 'Flutter MusicPlayer', description: '面向 Android 13+ 的本地音乐播放器。', status: 'RELEASE', tags: ['Flutter', 'Dart', 'Android'], href: 'https://github.com/wasd09090030/Flutter_musicPlayer' },
+  { title: 'Live2D Miku', description: '基于 Electron 与 Live2D SDK 的桌面宠物，支持 AI 对话。', status: 'RELEASE', tags: ['Electron', 'Live2D', 'AI'], href: 'https://github.com/wasd09090030/live2Dpet_Miku' },
+  { title: 'Bilibili 大数据可视化面板', description: '基于 React + FastAPI + ECharts 的数据可视化平台。', status: 'RELEASE', tags: ['React', 'ECharts', 'Python'], href: 'https://github.com/wasd09090030/BigData_EChart' }
+]
+
+const stacks = [
+  { title: 'Frontend', items: ['Astro', 'Vue 3', 'Nuxt', 'TypeScript', 'Tailwind', 'Vite'] },
+  { title: 'Backend', items: ['C#', '.NET 8', 'ASP.NET Core', 'Python', 'Node.js', 'Cloudflare Workers'] },
+  { title: 'Database & Tools', items: ['D1', 'SQLite', 'MySQL', 'Redis', 'PostgreSQL', 'Docker', 'Git'] },
+  { title: 'AI Assistants', items: ['DeepSeek API', 'Copilot', 'Codex', 'Claude Code', 'Qwen'] },
+  { title: 'Desktop / Mobile', items: ['Dart', 'Flutter', 'C++', 'Qt', 'Electron', 'WebView2', 'ArkTS'] }
+]
+---
+
+<BaseLayout title="关于站长" description="WyrmKk 的个人介绍、技术栈与项目。">
+  <section class="about-page">
+    <header class="page-hero page-hero--split">
+      <div>
+        <p class="home-hero__eyebrow">About · {profile.location}</p>
+        <h1>Hi, I'm {profile.name}</h1>
+        <p>{profile.description}</p>
+        <div class="about-tags">
+          {profile.tags.map(tag => <span class="tag-chip">#{tag}</span>)}
+        </div>
+        <div class="about-actions">
+          <a class="about-button" href="/#articles">最新文章</a>
+          <a class="about-button about-button--ghost" href="https://github.com/wasd09090030" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </div>
+      <img class="about-avatar" src="https://cfimg.wasd09090030.top/file/websource/1770014436617_host_compressed.webp" alt="WyrmKk 的头像" width="300" height="300" loading="eager" decoding="async" fetchpriority="high" />
+    </header>
+
+    <section class="about-section">
+      <div class="about-highlights">
+        {highlights.map(item => (
+          <article class="about-highlight">
+            <h2>{item.title}</h2>
+            <p>{item.description}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="about-section">
+      <div class="section-heading">
+        <div><p class="home-hero__eyebrow">Portfolio</p><h2>精选作品</h2></div>
+      </div>
+      <div class="about-projects">
+        {projects.map(project => (
+          <article class="about-project">
+            <div class="about-project__meta"><span>{project.status}</span></div>
+            <h3>{project.href ? <a href={project.href} target={project.href.startsWith('http') ? '_blank' : undefined} rel={project.href.startsWith('http') ? 'noopener noreferrer' : undefined}>{project.title}</a> : project.title}</h3>
+            <p>{project.description}</p>
+            <div class="article-card__tags">{project.tags.map(tag => <span class="tag-chip">{tag}</span>)}</div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="about-section">
+      <div class="section-heading">
+        <div><p class="home-hero__eyebrow">Toolbox</p><h2>技术栈</h2></div>
+      </div>
+      <div class="about-stacks">
+        {stacks.map(stack => (
+          <article class="about-stack"><h3>{stack.title}</h3><p>{stack.items.join(' · ')}</p></article>
+        ))}
+      </div>
+    </section>
+  </section>
+</BaseLayout>

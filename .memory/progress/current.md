@@ -1,8 +1,12 @@
 # 当前进度
-最后更新：2026-08-15
+最后更新：2026-11-19（其余条目截至 2026-11-17）
 
 ## 当前阶段
 管理后台已完整迁移到 **Cloudflare Free 架构**（SPA Pages + `blog-api` Worker + D1，无 R2/Workers Paid），生产在 `wasd09090030.top`（blog-router 分发）运行。`nuxt/` 旧 SSR 后台与 `backend-dotnet` 已于 2026-08-15 清理删除。
+
+## 最近完成（2026-11）
+- **公开站构建期 Mermaid 渲染**（2026-11-19，commit `095ef15`，最终部署 `5faa4d34`）：新增 rehype 插件，用 `mermaid-isomorphic` + Playwright 在 `npm run generate` 时把 mermaid 代码块渲染成明/暗两份内联 SVG，页面不再动态加载 mermaid。本地与线上均验证通过（3 篇文章/4 个图表，浏览器无 mermaid 资源加载）。**Git 自动构建已于同日关闭**（Pages 项目 `deployments_enabled=false`、`production_deployments_enabled=false`、preview=none），推送不再触发构建；Cloudflare 侧 Build command 已改为 `npx playwright install chromium && npm ci && npm run generate`，并通过 API 手动触发构建验证成功（build 约 6 分钟，产物含双份 SVG，已接管生产）。SPA 站内跳转仍走客户端渲染。详见 `features/completed/build-time-mermaid-svg.md`。
+- **MCP 删除工具与可清空字段**（2026-11-17）：`blog-mcp` 增至 **16 个工具**，新增 `article_delete` / `gallery_delete` / `diary_delete`（`confirm` 必须回填目标值，否则本地拒绝、零请求）；`article_create` / `article_update` 的 `coverImage` / `aiSummary` 支持传 `null` 清空；服务端 `/api/mcp/*` 新增三条 `DELETE` 分支（`mcp:write`）。`gallery_delete` 会真删图床原文件（被引用时 409），图床文件删除仍不暴露。**已本地验证，未部署、未提交**：线上 `blog-api` 仍是旧版本，DELETE 会 404，需 `cd nuxt-admin && npm run deploy:api`（无需迁移）。详见 `features/completed/mcp-delete-tools.md`。
 
 ## 最近完成（2026-08）
 - **清理遗弃项目**（2026-08-15）：删除 `backend-dotnet/`（.NET API）与 `nuxt/`（旧 SSR 后台）及引用它们的活动文档（README/AGENTS/openspec 活动 spec/部署指南），归档 `docs/AUTHENTICATION_SYSTEM.md` 与 `docs/ImageAssets-Permanent-Thumbnails-Deployment.md`。

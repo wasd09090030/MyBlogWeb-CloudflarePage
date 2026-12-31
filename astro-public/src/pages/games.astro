@@ -1,0 +1,41 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import { PUBLIC_BLOG_API_BASE, SITE_NAME, SITE_URL } from '../config/site.ts'
+import '../styles/steam.desktop.css'
+import '../styles/steam.mobile.css'
+
+const description = 'Steam 游玩记录：总时长、最近在玩、完美通关、评分、最稀有成就与愿望单。页面只读同步快照。'
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: '游戏档案',
+  description,
+  url: `${SITE_URL}/games`,
+  isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL }
+}
+---
+
+<BaseLayout title="游戏档案" description={description} canonicalPath="/games" jsonLd={jsonLd}>
+  <main class="steam-page" data-steam-overview data-api-base={PUBLIC_BLOG_API_BASE}>
+    <header class="steam-page-header">
+      <p class="steam-eyebrow">Game archive · Steam snapshot</p>
+      <h1>游戏档案</h1>
+      <p>游玩时长、评分、成就与愿望单。数据每天 05:00 自动同步，这里展示最近一次成功快照。</p>
+    </header>
+
+    <div class="steam-skeleton" data-steam-loading aria-hidden="true">
+      <div></div><div></div><div></div>
+    </div>
+    <div data-steam-state hidden></div>
+
+    <div data-steam-content hidden>
+      <div data-steam-profile></div>
+      <div class="steam-flow" data-steam-showcases></div>
+      <p class="steam-provenance" data-steam-provenance>数据来源 · Steam Web API</p>
+    </div>
+  </main>
+</BaseLayout>
+
+<script>
+  import '../scripts/steam-overview.ts'
+</script>

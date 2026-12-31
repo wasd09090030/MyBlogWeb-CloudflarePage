@@ -1,0 +1,34 @@
+{
+  "name": "myblog-astro-public",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "audit:content": "tsx scripts/audit-comark.ts"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "3.7.8",
+    "@comark/html": "0.11.0",
+    "@comark/plugin-shiki": "0.11.0",
+    "@tailwindcss/vite": "4.3.2",
+    "astro": "7.5.5",
+    "comark": "0.11.0",
+    "hast-util-from-html": "2.1.0",
+    "hast-util-to-html": "9.0.7",
+    "mermaid-isomorphic": "3.1.0",
+    "tailwindcss": "4.3.2"
+  },
+  "devDependencies": {
+    "@types/node": "latest",
+    "playwright": "1.65.1",
+    "tsx": "latest",
+    "typescript": "latest"
+  }
+}

@@ -1,0 +1,102 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content'
+
+import ArticleToc from '../../components/ArticleToc.astro'
+import ArticleComments from '../../components/ArticleComments.astro'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import { BLOG_MEDIA_ORIGIN, PUBLIC_BLOG_API_BASE, SITE_NAME, SITE_URL } from '../../config/site.ts'
+import {
+  getArticleCoverUrl,
+  getArticleDescription,
+  getCategoryLabel,
+  toStructuredDate
+} from '../../lib/article-display.ts'
+import { renderArticleMarkdown } from '../../lib/article-renderer.ts'
+import { buildArticlePath, formatArticleDate } from '../../lib/article-routes.ts'
+
+export async function getStaticPaths() {
+  const articles = await getCollection('articles')
+  return articles.map(entry => ({
+    params: { article: buildArticlePath(entry.data).slice('/article/'.length) },
+    props: { entry }
+  }))
+}
+
+interface Props {
+  entry: CollectionEntry<'articles'>
+}
+
+const { entry } = Astro.props
+const article = entry.data
+const path = buildArticlePath(article)
+const rendered = await renderArticleMarkdown(article.contentMarkdown)
+if (rendered.warnings.length > 0) {
+  console.warn(`[article:${article.id}] ${rendered.warnings.join('; ')}`)
+}
+
+const coverUrl = getArticleCoverUrl(article, BLOG_MEDIA_ORIGIN)
+const description = getArticleDescription(article, 180)
+const date = formatArticleDate(article.updatedAt || article.createdAt)
+const publishedTime = toStructuredDate(article.createdAt)
+const modifiedTime = toStructuredDate(article.updatedAt || article.createdAt)
+const hasToc = rendered.headings.length > 0
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: article.title,
+  description,
+  datePublished: publishedTime,
+  dateModified: modifiedTime,
+  url: new URL(path, SITE_URL).href,
+  mainEntityOfPage: new URL(path, SITE_URL).href,
+  ...(coverUrl ? { image: coverUrl } : {}),
+  author: { '@type': 'Person', name: SITE_NAME, url: SITE_URL },
+  publisher: { '@type': 'Person', name: SITE_NAME, url: SITE_URL },
+  keywords: article.tags,
+  articleSection: getCategoryLabel(article.category),
+  inLanguage: 'zh-CN'
+}
+---
+
+<BaseLayout
+  title={article.title}
+  description={description}
+  canonicalPath={path}
+  image={coverUrl || undefined}
+  type="article"
+  publishedTime={publishedTime}
+  modifiedTime={modifiedTime}
+  jsonLd={jsonLd}
+>
+  <article class="article-page">
+    <header class="article-header">
+      <p class="article-header__eyebrow">Article · {article.id}</p>
+      <h1>{article.title}</h1>
+      <div class="article-header__meta">
+        <span class="article-header__category">{getCategoryLabel(article.category)}</span>
+        {date && <time datetime={date}>更新于 {date}</time>}
+        {article.tags.slice(0, 5).map(tag => <span class="tag-chip">#{tag}</span>)}
+      </div>
+      {article.aiSummary && <p class="article-header__summary">{article.aiSummary}</p>}
+    </header>
+
+    {coverUrl && (
+      <figure class="article-cover">
+        <img src={coverUrl} alt={article.title} decoding="async" fetchpriority="high" />
+      </figure>
+    )}
+
+    <div class:list={['article-shell', { 'article-shell--with-toc': hasToc }]}>
+      <div class="article-body">
+        <div class="article-prose article-prose--legacy" set:html={rendered.html} />
+      </div>
+      {hasToc && <ArticleToc headings={rendered.headings} />}
+    </div>
+
+    <ArticleComments articleId={article.id} apiBase={PUBLIC_BLOG_API_BASE} />
+  </article>
+</BaseLayout>
+
+<script>
+  import '../../scripts/article-enhancements.ts'
+</script>

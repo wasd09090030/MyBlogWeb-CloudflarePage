@@ -28,6 +28,8 @@
 
 - [Cloudflare Free admin 迁移](features/completed/cloudflare-free-admin-migration.md) — 已实施、已线上验证
 - [缩略图命名变体](features/completed/thumbnail-named-variants.md) — 已实施、已线上验证
+- [MCP 删除工具与可清空字段](features/completed/mcp-delete-tools.md) — 已实施、本地验证通过，**待部署**（2026-11-17）
+- [公开站构建期 Mermaid 渲染](features/completed/build-time-mermaid-svg.md) — 已实施、已部署（2026-11-19，commit `095ef15`，最终部署 `5faa4d34`）；Git 自动构建已关闭，Cloudflare 构建命令已含 Chromium 安装
 
 ## 经验与教训
 

@@ -14,6 +14,10 @@
     margin-block: 1rem;
   }
 
+  .article-prose .content-steps__list {
+    grid-template-columns: 1fr;
+  }
+
   .article-prose .content-steps__controls {
     justify-content: center;
     flex-wrap: wrap;

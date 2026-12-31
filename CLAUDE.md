@@ -21,7 +21,7 @@
 
 **首次切换顺序固定为**：`D1 migrations -> blog-api -> myblog-admin Pages -> myblog-astro-public Pages -> blog-router`。必须先部署并验收 `myblog-astro-public`，再发布已把 `PUBLIC_PAGES_ORIGIN` 指向新项目的 `blog-router`；否则公开流量会命中尚未上线的项目。日常更新公开站内容或代码时只需重新部署 `myblog-astro-public`。
 
-在 `nuxt-admin/` 目录执行：
+首次切换按以下顺序执行。先完成 `nuxt-admin/` 内的步骤：
 
 ```powershell
 cd nuxt-admin
@@ -33,15 +33,7 @@ npm run deploy:api              # 2. 构建并部署 blog-api Worker
 npm run deploy:pages            # 3. 生成并部署 myblog-admin Pages（静态 SPA）
 ```
 
-发布路由分发（在 `cloudflare-worker/` 目录）：
-
-```powershell
-cd ../cloudflare-worker
-npm test
-npx wrangler deploy --config wrangler.toml   # 4. 部署 blog-router
-```
-
-发布 Astro 公开站（在 `astro-public/` 目录）：
+再发布并验收 Astro 公开站（在 `astro-public/` 目录）：
 
 ```powershell
 cd ../astro-public
@@ -50,6 +42,13 @@ npm test
 npm run check
 npm run build
 npx wrangler pages deploy dist --project-name myblog-astro-public
+```
+
+确认 `myblog-astro-public` 预览地址通过验收后，最后发布路由分发（在 `cloudflare-worker/` 目录）：
+
+```powershell
+cd ../cloudflare-worker
+npx wrangler deploy --config wrangler.toml   # 4. 切换 blog-router 到已验证的新 Pages
 ```
 
 生产构建默认使用 `BLOG_API_BASE=https://wasd09090030.top/api`、`PUBLIC_SITE_URL=https://wasd09090030.top`、`PUBLIC_MEDIA_ORIGIN=https://wasd09090030.top` 与浏览器同源 `PUBLIC_API_BASE_URL=/api`；需要覆盖时按 `astro-public/README.md` 设置。含 mermaid 代码块的文章会在 `npm run build` 期间渲染为**明/暗两份内联 SVG**；渲染失败时保留代码块并给出构建警告。

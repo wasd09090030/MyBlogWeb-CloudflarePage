@@ -187,7 +187,6 @@ npm run build
 npm run audit:content
 npx wrangler pages deploy dist --project-name myblog-astro-public
 cd ../cloudflare-worker
-npm test
 npx wrangler deploy --config wrangler.toml
 ```
 

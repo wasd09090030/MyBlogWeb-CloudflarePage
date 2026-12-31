@@ -181,10 +181,15 @@ test('renders half-star ratings with labels, scores and interactive controls', a
   assert.match(interactive.html, /data-star-input="1"/)
   assert.match(interactive.html, /data-star-input="5"/)
   assert.match(interactive.html, /role="radio"/)
+
+  const sized = await renderArticleMarkdown(`::star-rating{rating="2" size="large"}
+::`)
+  assert.match(sized.html, /content-star-rating--size-large/)
+  assert.match(sized.html, /data-size="large"/)
 })
 
 test('renders steps with descriptions, state and native controls', async () => {
-  const result = await renderArticleMarkdown(`::steps{current="2" status="process" showControls clickable}
+  const result = await renderArticleMarkdown(`::steps{current="2" status="process" vertical showControls clickable}
 ---
 steps:
   - title: "安装依赖"
@@ -196,6 +201,7 @@ steps:
 
   assert.match(result.html, /data-content-steps/)
   assert.match(result.html, /data-current="2"/)
+  assert.match(result.html, /data-vertical="true"/)
   assert.match(result.html, /安装依赖/)
   assert.match(result.html, /npm install/)
   assert.match(result.html, /运行测试/)
@@ -218,6 +224,11 @@ Collapsed **body**
   assert.match(result.html, /<details[^>]*class="content-collapse"[^>]*open/)
   assert.match(result.html, /content-collapse__title[^>]*>\s*Custom <strong>title<\/strong>/)
   assert.match(result.html, /content-collapse__body[^>]*>\s*Collapsed <strong>body<\/strong>/)
+
+  const defaults = await renderArticleMarkdown(`::collapse
+Default body
+::`)
+  assert.match(defaults.html, /content-collapse__title[^>]*>点击展开</)
 })
 
 test('renders image-enhanced defaults and explicit presentation props', async () => {
@@ -270,6 +281,8 @@ test('renders typewriter text from props or default slot with animation metadata
 你好，Astro
 ::`)
   assert.match(fromSlot.html, /data-content-typewriter/)
+  assert.match(fromSlot.html, /data-cursor="true"/)
+  assert.match(fromSlot.html, /data-typewriter-cursor/)
   assert.match(fromSlot.html, /你好，Astro/)
 })
 
@@ -291,6 +304,22 @@ test('renders whitelisted web embeds and safe fallback links', async () => {
   assert.doesNotMatch(fallback.html, /<iframe/)
   assert.match(fallback.html, /href="https:\/\/example\.com\/unsupported"/)
   assert.match(fallback.html, /rel="noopener noreferrer"/)
+
+  const fixedSize = await renderArticleMarkdown(`::web-embed{url="https://www.bilibili.com/video/BV1woZjBaE9U" aspectRatio="" width="640" height="360"}
+::`)
+  assert.match(fixedSize.html, /width:640px;height:360px/)
+  assert.doesNotMatch(fixedSize.html, /aspect-ratio:/)
+})
+
+test('renders link-card icons and defaults code playgrounds to javascript', async () => {
+  const custom = await renderArticleMarkdown(`::link-card{url="https://example.com" text="查看示例" icon="mdi:cloud"}
+::`)
+  assert.match(custom.html, /data-icon="mdi:cloud"/)
+  assert.match(custom.html, /content-link-card__icon/)
+
+  const fallback = await renderArticleMarkdown(`::link-card{url="https://example.com" text="查看示例"}
+::`)
+  assert.match(fallback.html, /data-icon="fa6-solid:cloud-arrow-down"/)
 })
 
 test('defaults code playgrounds to javascript and adds github-card metadata containers', async () => {

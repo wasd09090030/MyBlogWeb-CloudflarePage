@@ -6,6 +6,7 @@ import { fromHtml } from 'hast-util-from-html'
 import { toHtml } from 'hast-util-to-html'
 import type { Element, ElementContent, Root } from 'hast'
 
+import { isAllowedEmbedHost } from './content-safety.ts'
 import type { MermaidRenderer, MermaidVariant } from './mermaid.ts'
 
 type RenderContext = {
@@ -239,8 +240,10 @@ const renderTabs: ComponentRenderer = async (node, context) => {
   const tabSlots = [...slots.named.entries()].filter(([name]) => name.startsWith('tab-'))
   const configuredLabels = asStringArray(readProp(attrs, 'labels'))
   const labels = tabSlots.length > 0
-    ? tabSlots.map(([name], index) => configuredLabels[index] || `Tab ${index + 1}`)
-    : configuredLabels
+    ? tabSlots.map(([,], index) => configuredLabels[index] || `Tab ${index + 1}`)
+    : configuredLabels.length > 0
+      ? configuredLabels
+      : ['Tab 1', 'Tab 2', 'Tab 3']
   const panels = tabSlots.length > 0
     ? tabSlots
     : labels.map((_, index) => [`tab-${index}`, slots.named.get(`tab-${index}`) ?? []] as const)
@@ -298,7 +301,7 @@ const renderCollapse: ComponentRenderer = async (node, context) => {
   const titleSlot = await renderNamedSlot(context, slots.named, 'title')
   const title = titleSlot
     ? stripSingleParagraph(titleSlot)
-    : escapeHtml(asString(readProp(attrs, 'title'), 'More content'))
+    : escapeHtml(asString(readProp(attrs, 'title'), '点击展开'))
   const bodyHtml = await renderDefaultSlot(context, slots.named, slots.defaultNodes)
   const open = asBoolean(readProp(attrs, 'defaultOpen'), false)
 
@@ -336,8 +339,6 @@ const renderImageEnhanced: ComponentRenderer = (node) => {
   return `<figure class="${classes}" data-content-image${zoomable ? ' data-zoomable' : ''}${style ? ` style="${style}"` : ''}><div class="content-image__frame"><img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${titleAttr} loading="${lazy ? 'lazy' : 'eager'}" decoding="async"></div>${captionHtml}</figure>`
 }
 
-const EMBED_ALLOWED_HOSTS = ['youtube.com', 'youtu.be', 'youtube-nocookie.com', 'bilibili.com', 'codepen.io', 'codesandbox.io', 'stackblitz.com']
-
 const platformEmbedUrl = (platformValue: unknown, vidValue: unknown): string => {
   const platform = asString(platformValue).trim().toLowerCase()
   const vid = asString(vidValue).trim()
@@ -366,7 +367,7 @@ const normalizeEmbedUrl = (value: unknown): string => {
     const url = new URL(raw)
     if (url.protocol !== 'https:' && url.protocol !== 'http:') return ''
     const hostname = url.hostname.toLowerCase()
-    const allowed = EMBED_ALLOWED_HOSTS.some(host => hostname === host || hostname.endsWith(`.${host}`))
+    const allowed = isAllowedEmbedHost(hostname)
     if (!allowed) return ''
 
     if (hostname === 'youtu.be') {
@@ -408,7 +409,13 @@ const renderWebEmbed: ComponentRenderer = (node) => {
   const embedUrl = platform && vid
     ? platformEmbedUrl(platform, vid)
     : normalizeEmbedUrl(requestedUrl)
-  const aspectRatio = normalizeAspectRatio(readProp(attrs, 'aspectRatio'), '16/9')
+  const rawAspectRatio = asString(readProp(attrs, 'aspectRatio'), '16/9').trim()
+  const aspectRatio = rawAspectRatio ? normalizeAspectRatio(rawAspectRatio, '16/9') : ''
+  const width = normalizeCssLength(readProp(attrs, 'width')) || '100%'
+  const height = normalizeCssLength(readProp(attrs, 'height')) || '500px'
+  const frameStyle = aspectRatio
+    ? `aspect-ratio:${aspectRatio};width:100%`
+    : `width:${width};height:${height}`
   const title = asString(readProp(attrs, 'title'), '嵌入内容')
   const caption = asString(readProp(attrs, 'caption'))
 
@@ -426,7 +433,7 @@ const renderWebEmbed: ComponentRenderer = (node) => {
   const allow = asString(readProp(attrs, 'allow'), 'accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture')
   const allowFullscreen = asBoolean(readProp(attrs, 'allowFullscreen'), true)
   const captionHtml = caption ? `<figcaption class="content-embed__caption">${escapeHtml(caption)}</figcaption>` : ''
-  return `<div class="content-embed" data-content-embed data-url="${escapeHtml(requestedUrl || embedUrl)}" data-aspect-ratio="${escapeHtml(aspectRatio)}" data-platform="${escapeHtml(platform)}"><div class="content-embed__frame" style="aspect-ratio:${aspectRatio}"><iframe data-content-embed-frame src="${escapeHtml(embedUrl)}" title="${escapeHtml(title)}" loading="lazy" allow="${escapeHtml(allow)}"${allowFullscreen ? ' allowfullscreen' : ''} sandbox="allow-scripts allow-same-origin allow-popups allow-presentation" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${captionHtml}</div>`
+  return `<div class="content-embed" data-content-embed data-url="${escapeHtml(requestedUrl || embedUrl)}" data-aspect-ratio="${escapeHtml(aspectRatio)}" data-platform="${escapeHtml(platform)}"><div class="content-embed__frame" style="${frameStyle}"><iframe data-content-embed-frame src="${escapeHtml(embedUrl)}" title="${escapeHtml(title)}" loading="lazy" allow="${escapeHtml(allow)}"${allowFullscreen ? ' allowfullscreen' : ''} sandbox="allow-scripts allow-same-origin allow-popups allow-presentation" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${captionHtml}</div>`
 }
 
 const renderLinkCard: ComponentRenderer = (node) => {
@@ -435,8 +442,9 @@ const renderLinkCard: ComponentRenderer = (node) => {
   if (!url) return ''
   const title = asString(readProp(attrs, 'title') ?? readProp(attrs, 'text'), url)
   const description = asString(readProp(attrs, 'description'))
+  const icon = asString(readProp(attrs, 'icon'), 'fa6-solid:cloud-arrow-down')
   const descriptionHtml = description ? `<span class="content-link-card__description">${escapeHtml(description)}</span>` : ''
-  return `<a class="content-link-card" href="${escapeHtml(url)}" rel="noopener noreferrer" target="_blank" data-content-link-card><span class="content-link-card__title">${escapeHtml(title)}</span>${descriptionHtml}</a>`
+  return `<a class="content-link-card" href="${escapeHtml(url)}" rel="noopener noreferrer" target="_blank" data-content-link-card data-icon="${escapeHtml(icon)}"><span class="content-link-card__icon" aria-hidden="true">↓</span><span class="content-link-card__content"><span class="content-link-card__title">${escapeHtml(title)}</span>${descriptionHtml}</span></a>`
 }
 
 const renderGithubCard: ComponentRenderer = (node) => {
@@ -457,6 +465,8 @@ const renderStarRating: ComponentRenderer = (node) => {
     ? Math.round(Math.max(0, Math.min(maxStars, rawRating)) * 2) / 2
     : 0
   const label = asString(readProp(attrs, 'label'))
+  const rawSize = asString(readProp(attrs, 'size'), 'medium').toLowerCase()
+  const size = ['small', 'medium', 'large'].includes(rawSize) ? rawSize : 'medium'
   const showScore = asBoolean(readProp(attrs, 'showScore'), true)
   const readonly = asBoolean(readProp(attrs, 'readonly'), true)
   const labelHtml = label ? `<span class="content-star-rating__label">${escapeHtml(label)}:</span>` : ''
@@ -472,7 +482,7 @@ const renderStarRating: ComponentRenderer = (node) => {
   const scoreHtml = showScore ? `<span class="content-star-rating__score" data-star-score>${rating.toFixed(1)} / ${maxStars}</span>` : ''
   const ariaLabel = `${label ? `${label}: ` : ''}${rating.toFixed(1)} / ${maxStars}`
   const role = readonly ? 'img' : 'radiogroup'
-  return `<div class="content-star-rating${readonly ? '' : ' content-star-rating--interactive'}" role="${role}" aria-label="${escapeHtml(ariaLabel)}" data-content-star-rating data-rating="${rating}" data-max-stars="${maxStars}" data-readonly="${readonly}">${labelHtml}<div class="content-star-rating__stars">${stars}</div>${scoreHtml}</div>`
+  return `<div class="content-star-rating content-star-rating--size-${size}${readonly ? '' : ' content-star-rating--interactive'}" role="${role}" aria-label="${escapeHtml(ariaLabel)}" data-content-star-rating data-rating="${rating}" data-max-stars="${maxStars}" data-readonly="${readonly}" data-size="${size}">${labelHtml}<div class="content-star-rating__stars">${stars}</div>${scoreHtml}</div>`
 }
 
 const renderCodePlayground: ComponentRenderer = (node) => {
@@ -524,7 +534,7 @@ const renderTypeWriter: ComponentRenderer = (node) => {
   const text = propText || slotText
   const speed = Math.max(10, asPositiveInteger(readProp(attrs, 'speed')) ?? 60)
   const delay = asNonNegativeInteger(readProp(attrs, 'delay'), 0)
-  const cursor = asBoolean(readProp(attrs, 'cursor'), false)
+  const cursor = asBoolean(readProp(attrs, 'cursor'), true)
   const loop = asBoolean(readProp(attrs, 'loop'), false)
   const cursorHtml = cursor ? '<span class="content-typewriter__cursor" data-typewriter-cursor aria-hidden="true">|</span>' : ''
   return `<span class="content-typewriter" data-content-typewriter data-speed="${speed}" data-delay="${delay}" data-cursor="${cursor}" data-loop="${loop}"><span data-typewriter-text>${escapeHtml(text)}</span>${cursorHtml}</span>`

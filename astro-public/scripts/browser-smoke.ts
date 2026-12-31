@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawn, type ChildProcess } from 'node:child_process'
-import { access, readFile, rm, writeFile } from 'node:fs/promises'
+import { access, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -16,7 +16,7 @@ const fixturePath = join(dist, '__component-smoke.html')
 const fixtureMarkdown = `::star-rating{rating="3.5" maxStars="5" label="交互评分" readonly=false showScore}
 ::
 
-::steps{current="1" status="process" showControls clickable}
+::steps{current="1" status="process" vertical showControls clickable}
 ---
 steps:
   - title: "第一步"
@@ -184,15 +184,42 @@ const stopPreview = async (child: ChildProcess): Promise<void> => {
   })
 }
 
+interface BuiltArticleSample {
+  file: string
+  html: string
+}
+
+let articleSamplesPromise: Promise<BuiltArticleSample[]> | undefined
+
+const readArticleSamples = (): Promise<BuiltArticleSample[]> => {
+  articleSamplesPromise ??= readdir(join(dist, 'article')).then(async (entries) => {
+    const files = entries.filter(entry => entry.endsWith('.html')).sort()
+    return await Promise.all(files.map(async file => ({
+      file,
+      html: await readFile(join(dist, 'article', file), 'utf8')
+    })))
+  })
+  return articleSamplesPromise
+}
+
 const readBuiltAssets = async (): Promise<{ styles: string[]; script: string }> => {
-  const samplePath = join(dist, 'article', '103-devflow-local-workflow-plugin.html')
-  const html = await readFile(samplePath, 'utf8')
-  const styles = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)]
+  const [sample] = await readArticleSamples()
+  if (!sample) throw new Error('dist/article must contain at least one built article')
+  const styles = [...sample.html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)]
     .map(match => match[1])
     .filter(href => href.startsWith('/_astro/'))
-  const script = html.match(/<script[^>]+type="module"[^>]+src="([^"]+\.js)"/)?.[1]
+  const script = sample.html.match(/<script[^>]+type="module"[^>]+src="([^"]+\.js)"/)?.[1]
   if (!script) throw new Error('Could not locate the built article enhancement script')
   return { styles, script }
+}
+
+const findInteractiveArticleRoute = async (): Promise<string> => {
+  const samples = await readArticleSamples()
+  const sample = samples.find(article => (
+    article.html.includes('class="mermaid-diagram') && article.html.includes('data-comments-status')
+  ))
+  if (!sample) throw new Error('No built article contains both Mermaid output and the comments mount')
+  return `/article/${encodeURIComponent(sample.file.replace(/\.html$/, ''))}`
 }
 
 const createFixtureHtml = async (): Promise<string> => {
@@ -266,6 +293,7 @@ const main = async (): Promise<void> => {
   })
 
   const fixtureHtml = await createFixtureHtml()
+  const interactiveArticleRoute = await findInteractiveArticleRoute()
   await writeFile(fixturePath, fixtureHtml, 'utf8')
 
   const port = await findPort()
@@ -299,6 +327,11 @@ const main = async (): Promise<void> => {
     await componentPage.waitForFunction(() => document.querySelector('[data-content-star-rating]')?.getAttribute('data-rating') === '5')
 
     const steps = componentPage.locator('[data-content-steps]')
+    assert.equal(await steps.getAttribute('data-vertical'), 'true')
+    const stepTops = await steps.locator('[data-step-index]').evaluateAll(elements => (
+      elements.map(element => element.getBoundingClientRect().top)
+    ))
+    assert.ok(stepTops[1] > stepTops[0], 'vertical steps must stack instead of laying out in one row')
     await steps.locator('[data-step-select="3"]').click()
     assert.equal(await steps.getAttribute('data-current'), '3')
     assert.equal(await steps.locator('[data-step-index="3"]').getAttribute('aria-current'), 'step')
@@ -369,7 +402,7 @@ const main = async (): Promise<void> => {
 
     const articlePage = await context.newPage()
     const articleErrors = trackErrors(articlePage)
-    await articlePage.goto(`${baseUrl}/article/103-devflow-local-workflow-plugin`, { waitUntil: 'domcontentloaded' })
+    await articlePage.goto(`${baseUrl}${interactiveArticleRoute}`, { waitUntil: 'domcontentloaded' })
     assert.ok(await articlePage.locator('.mermaid-diagram svg').count() >= 1)
     await articlePage.waitForFunction(() => document.querySelector('[data-comments-status]')?.textContent === '还没有评论')
     assert.deepEqual(articleErrors, [])

@@ -58,3 +58,21 @@ test('type checking synchronizes Astro generated types before tsc', () => {
   }
   assert.match(packageJson.scripts?.check || '', /astro sync\s*&&\s*tsc --noEmit/)
 })
+
+test('documents the safe first-cutover order and implements vertical steps styles', () => {
+  const claude = read('CLAUDE.md')
+  const deployment = read('nuxt-admin/DEPLOYMENT.md')
+  const desktopCss = read('astro-public/src/styles/content.desktop.css')
+  const mobileCss = read('astro-public/src/styles/content.mobile.css')
+
+  for (const content of [claude, deployment]) {
+    const publicDeploy = content.indexOf('--project-name myblog-astro-public')
+    const routerDeploy = content.indexOf('wrangler deploy --config wrangler.toml')
+    assert.ok(publicDeploy >= 0, 'public Pages deployment command must exist')
+    assert.ok(routerDeploy > publicDeploy, 'router deployment must follow public Pages deployment')
+  }
+
+  assert.match(desktopCss, /\.content-steps__list\s*\{[^}]*grid-template-columns:\s*repeat\(/)
+  assert.match(desktopCss, /\.content-steps\[data-vertical='true'\] \.content-steps__list\s*\{[^}]*grid-template-columns:\s*1fr/)
+  assert.match(mobileCss, /\.content-steps__list\s*\{[^}]*grid-template-columns:\s*1fr/)
+})

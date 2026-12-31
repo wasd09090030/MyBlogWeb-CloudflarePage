@@ -74,7 +74,7 @@ npm run preview
 
 ## 验证基线
 
-- `npm test`：40 项通过（组件渲染、内容安全、数据归一化、格式化、路由与迁移配置）
+- `npm test`：43 项通过（组件渲染、内容安全、数据归一化、格式化、路由与迁移配置）
 - `npm run check`：先生成 Astro 类型，再通过 TypeScript 检查
 - `npm run build`：85 个静态页面通过
 - `npm run audit:content`：76 篇文章、0 未知组件、0 活跃 HTML 问题

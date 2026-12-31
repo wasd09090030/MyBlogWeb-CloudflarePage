@@ -276,7 +276,7 @@ test('renders typewriter text from props or default slot with animation metadata
 test('renders whitelisted web embeds and safe fallback links', async () => {
   const urlEmbed = await renderArticleMarkdown(`::web-embed{url="https://www.bilibili.com/video/BV1woZjBaE9U" aspectRatio="16/9" title="示例视频"}
 ::`)
-  assert.match(urlEmbed.html, /<iframe[^>]+src="https:\/\/player\.bilibili\.com\/player\.html\?bvid=BV1woZjBaE9U/)
+  assert.match(urlEmbed.html, /<iframe[^>]+data-content-embed-frame[^>]+src="https:\/\/player\.bilibili\.com\/player\.html\?bvid=BV1woZjBaE9U/)
   assert.match(urlEmbed.html, /loading="lazy"/)
   assert.match(urlEmbed.html, /sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"/)
   assert.match(urlEmbed.html, /title="示例视频"/)

@@ -1,4 +1,5 @@
 import { renderArticleMarkdown } from '../src/lib/article-renderer.ts'
+import { findActiveHtmlPatterns } from '../src/lib/content-safety.ts'
 
 type ArticleSummary = {
   id: number
@@ -91,11 +92,11 @@ for (const article of details) {
   try {
     const result = await renderArticleMarkdown(markdown)
     renderedCharacters += result.html.length
-    if (/<script\b|<iframe\b|\son[a-z]+\s*=/i.test(result.html)) {
+    for (const pattern of findActiveHtmlPatterns(result.html)) {
       activeHtmlFindings.push({
         id: article.id,
         title: article.title || '(untitled)',
-        pattern: 'active HTML element or event handler'
+        pattern
       })
     }
     for (const warning of result.warnings) {

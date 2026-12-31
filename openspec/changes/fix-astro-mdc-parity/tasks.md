@@ -14,11 +14,11 @@
 
 ## 模块 3：检查门禁与迁移配置
 
-- [ ] 3.1 先为迁移配置增加静态断言，覆盖 Worker 公开 Pages 项目、后台重建项目名、环境示例和关键文档中的 `astro-public` 目标；运行测试确认当前配置失败。
-- [ ] 3.2 将 `astro-public/package.json` 的 `check` 改为在执行 TypeScript 前同步 Astro 类型，并确保从删除 `.astro` 后的等价新检出状态也能通过。
-- [ ] 3.3 更新 Worker、`nuxt-admin` 重建配置/界面文案、环境示例以及根 README、`CLAUDE.md`、`PROJECT_STRUCTURE.md`、`AGENTS.MD`、`astro-public/README.md`，统一目标 Pages 项目为 `myblog-astro-public` 并写清部署、回滚和非目标边界。
-- [ ] 3.4 在 OpenSpec 变更与 README 中记录数学公式为非目标、代码修复已完成但生产部署仍待显式授权；按提交规范不把 `.memory` 纳入模块提交。
-- [ ] 3.5 运行配置测试、`npm test`、`npm run check`、`npm run build`、内容审计和浏览器烟测；确认工作区未混入用户既有未提交文件后提交模块，再执行独立只读评审并完成收尾。
+- [x] 3.1 先为迁移配置增加静态断言，覆盖 Worker 公开 Pages 项目、后台重建项目名、环境示例和关键文档中的 `astro-public` 目标；运行测试确认当前配置失败。
+- [x] 3.2 将 `astro-public/package.json` 的 `check` 改为在执行 TypeScript 前同步 Astro 类型，并确保从删除 `.astro` 后的等价新检出状态也能通过。
+- [x] 3.3 更新 Worker、`nuxt-admin` 重建配置/界面文案、环境示例以及根 README、`CLAUDE.md`、`PROJECT_STRUCTURE.md`、`AGENTS.MD`、`astro-public/README.md`，统一目标 Pages 项目为 `myblog-astro-public` 并写清部署、回滚和非目标边界。
+- [x] 3.4 在 OpenSpec 变更与 README 中记录数学公式为非目标、代码修复已完成但生产部署仍待显式授权；按提交规范不把 `.memory` 纳入模块提交。
+- [x] 3.5 运行配置测试、`npm test`、`npm run check`、`npm run build`、内容审计和浏览器烟测；确认工作区未混入用户既有未提交文件后提交模块，再执行独立只读评审并完成收尾。
 
 ## 非本次范围建议
 

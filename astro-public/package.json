@@ -9,7 +9,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "tsc --noEmit",
+    "check": "astro sync && tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "test:browser": "tsx scripts/browser-smoke.ts",
     "verify": "npm run test && npm run check && npm run build && npm run test:browser",

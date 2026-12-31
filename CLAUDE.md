@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-本项目个人博客采用 Cloudflare Free 混合部署。**部署不再依赖 GitHub Actions 推送自动部署**，统一通过本地 Wrangler 手动发布，或通过后台「重构 nuxt-public」按钮触发公开站重建。
+本项目个人博客采用 Cloudflare Free 混合部署。**部署不再依赖 GitHub Actions 推送自动部署**，统一通过本地 Wrangler 手动发布，或通过后台「重构 astro-public」按钮触发公开站重建。仓库中的公开站迁移目标是 `myblog-astro-public`；真实生产切换仍需单独授权。
 
 项目概览、编码与提交规范见 [AGENTS.MD](AGENTS.MD)，架构说明见 [README.md](README.md)。
 
@@ -11,14 +11,15 @@
 | `blog-api` | Worker（cloudflare_module，绑定 D1） | 本地 `npm run deploy:api` |
 | `myblog-admin` | Pages（Direct Upload，静态 SPA） | 本地 `npm run deploy:pages` |
 | `blog-router` | Worker（统一域名路由） | 本地 `npx wrangler deploy` |
-| `myblogweb-cloudflarepage` | Pages（已禁用 Git 自动构建，SSG 静态站） | 本地 `wrangler pages deploy`，或后台「重构 nuxt-public」按钮（Deploy Hook） |
+| `myblog-astro-public` | Pages（Astro 7 SSG 迁移目标） | 本地 `wrangler pages deploy dist`，或后台「重构 astro-public」按钮（Deploy Hook） |
+| `myblogweb-cloudflarepage` | Pages（旧 Nuxt 4 公开站，保留用于回滚） | 不主动更新；回滚时切回 |
 | `blog-db` | D1 SQL 数据库 | 迁移命令 `npm run db:migrate:remote` |
 
-依赖关系：`blog-router` 通过 Service Binding 调用 `blog-api`（`BLOG_API`），并把 `/admin/api/*`、`/api/*`、`/images/*` 转发给 `blog-api`，`/admin/*` 转发给 `myblog-admin`，其余路径转发给 `myblogweb-cloudflarepage`。
+依赖关系：`blog-router` 通过 Service Binding 调用 `blog-api`（`BLOG_API`），并把 `/admin/api/*`、`/api/*`、`/images/*` 转发给 `blog-api`，`/admin/*` 转发给 `myblog-admin`，其余路径转发给 `myblog-astro-public`。回滚时把 `PUBLIC_PAGES_ORIGIN` 恢复为 `https://myblogweb-cloudflarepage.pages.dev`。
 
 ## 部署顺序与命令
 
-**发布顺序固定为**：`D1 migrations -> blog-api -> myblog-admin Pages -> blog-router -> myblogweb-cloudflarepage Pages`。
+**首次切换顺序固定为**：`D1 migrations -> blog-api -> myblog-admin Pages -> myblog-astro-public Pages -> blog-router`。必须先部署并验收 `myblog-astro-public`，再发布已把 `PUBLIC_PAGES_ORIGIN` 指向新项目的 `blog-router`；否则公开流量会命中尚未上线的项目。日常更新公开站内容或代码时只需重新部署 `myblog-astro-public`。
 
 在 `nuxt-admin/` 目录执行：
 
@@ -40,28 +41,22 @@ npm test
 npx wrangler deploy --config wrangler.toml   # 4. 部署 blog-router
 ```
 
-发布公开站（在 `nuxt-public/` 目录，仅在需要绕过 Git 构建或本地发布时）：
+发布 Astro 公开站（在 `astro-public/` 目录）：
 
 ```powershell
-cd ../nuxt-public
-$env:NUXT_PUBLIC_API_BASE_URL = '/api'
-$env:NUXT_API_BASE_URL = 'https://wasd09090030.top/api'
-$env:NUXT_PUBLIC_SITE_URL = 'https://wasd09090030.top'
-npm run check:design
-npm run generate
-npx wrangler pages deploy .output/public --project-name myblogweb-cloudflarepage
+cd ../astro-public
+npm ci
+npm test
+npm run check
+npm run build
+npx wrangler pages deploy dist --project-name myblog-astro-public
 ```
 
-`npm run check:design` 扫描 `nuxt-public/app` 中的 Tailwind 调色板类、冷色字面量和非 token 裸 hex，拦截样式回潮。规则与例外写法（`design-allow` / `design-allow-block`）见 `nuxt-public/scripts/check-design.mjs`；设计语言见 `DESIGN.md`。
+生产构建默认使用 `BLOG_API_BASE=https://wasd09090030.top/api`、`PUBLIC_SITE_URL=https://wasd09090030.top`、`PUBLIC_MEDIA_ORIGIN=https://wasd09090030.top` 与浏览器同源 `PUBLIC_API_BASE_URL=/api`；需要覆盖时按 `astro-public/README.md` 设置。含 mermaid 代码块的文章会在 `npm run build` 期间渲染为**明/暗两份内联 SVG**；渲染失败时保留代码块并给出构建警告。
 
-含 mermaid 代码块的文章会在 `npm run generate` 期间用 Playwright 渲染成**明/暗两份内联 SVG**（`nuxt-public/app/features/article-detail/services/rehypeMermaidDualTheme.ts`），页面加载时不再动态加载 mermaid。首次构建前需安装浏览器：
+**首次切换前置条件**：先创建 `myblog-astro-public` Pages 项目并完成预览验收，再把后台 `PAGES_DEPLOY_HOOK_URL`（或 API fallback 的 `PAGES_PROJECT_NAME = myblog-astro-public`）指向新项目，最后发布 `blog-router`。旧 `myblogweb-cloudflarepage` 和 `nuxt-public/` 在观察窗口内保持不动。
 
-```powershell
-cd nuxt-public
-npx playwright install chromium
-```
-
-未安装或启动失败不会导致构建失败：mermaid 代码块会保留，由现有客户端渲染兜底。Cloudflare 侧构建（后台按钮 / API 触发）的 Build command 已设为 `npx playwright install chromium && npm ci && npm run generate`；2026-11-19 实测构建成功（约 6 分钟）并生成明/暗双份 SVG。
+**回滚**：把 `cloudflare-worker/wrangler.toml` 的 `PUBLIC_PAGES_ORIGIN` 恢复为 `https://myblogweb-cloudflarepage.pages.dev` 并重新发布 Worker；同时把后台 Deploy Hook / `PAGES_PROJECT_NAME` 恢复为旧项目。该步骤不改 D1 或 `blog-api`。
 
 ## Steam 游戏档案同步（公开站 `/games`）
 
@@ -110,12 +105,9 @@ npx wrangler deploy --config wrangler.toml                    # 带 crons = ["0 
 
 ## 公开站重建（后台 trigger 按钮）
 
-`myblogweb-cloudflarepage` 是 SSG 静态站，文章、画廊等**内容变更后不会自动更新**。Git 自动构建已在 2026-11-19 关闭（Pages 项目的 `deployments_enabled` / `production_deployments_enabled` 均为 false），推送代码不会再触发构建。现在有两种重建方式：
+`myblog-astro-public` 是 Astro 7 SSG 静态站，文章、画廊等**内容变更后不会自动更新**。后台「重构 astro-public」按钮调用 `POST /admin/api/ops/pages/deploy-hook`，由 `blog-api` Worker 触发目标 Pages 项目重建。也可以本地执行 `npm run build` 后运行 `npx wrangler pages deploy dist --project-name myblog-astro-public`。
 
-1. **后台「重构 nuxt-public」按钮**：登录 `https://wasd09090030.top/admin` 后，在内容工作台点击「重构 nuxt-public」或 Cloudflare Pages 卡片上的「触发重构」。该操作调用 `POST /admin/api/ops/pages/deploy-hook`，由 `blog-api` Worker 触发 Cloudflare Pages 重建（静态站会重新生成并发布，通常需要几分钟）。
-2. **本地构建 + `wrangler pages deploy`**：本地 `npm run generate` 后直接上传；本机需已执行过 `npx playwright install chromium`，否则 mermaid 回退客户端渲染。
-
-**前置条件**：后台 trigger 按钮依赖 `blog-api` 的 Worker Secret。优先配置 `PAGES_DEPLOY_HOOK_URL`（Pages Deploy Hook URL）；未配置时，`blog-api` 会回退到读取 `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`PAGES_PROJECT_NAME` 三个 secret。未配置任一 secret 时该接口返回 503。Secret 设置命令：
+**前置条件**：优先配置指向 `myblog-astro-public` 的 `PAGES_DEPLOY_HOOK_URL` Worker Secret；未配置时，`blog-api` 回退到 `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID` 两个 Worker Secrets 与 `wrangler.toml` 中的 `PAGES_PROJECT_NAME = "myblog-astro-public"`。缺少所需配置时接口返回 503。Secret 设置命令：
 
 ```powershell
 cd nuxt-admin
@@ -125,7 +117,7 @@ npx wrangler secret put CLOUDFLARE_API_TOKEN --config wrangler.toml
 npx wrangler secret put CLOUDFLARE_ACCOUNT_ID --config wrangler.toml
 ```
 
-`myblog-admin`（Direct Upload）和 `blog-api`、`blog-router` 两个 Worker 没有自动构建，修改代码后必须手动按上述顺序发布。
+`myblog-admin`（Direct Upload）、`myblog-astro-public` 与 `blog-api`、`blog-router` 两个 Worker 没有自动构建，修改代码或内容后必须按上述顺序手动发布或显式触发重建。
 
 ## MCP 服务（blog-mcp）
 

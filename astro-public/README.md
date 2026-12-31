@@ -1,6 +1,6 @@
 # astro-public
 
-基于 Astro 7 的纯静态公开站，用于替代 `nuxt-public/`。当前实现保持独立，不修改旧站、管理后台、Worker 或生产部署配置。
+基于 Astro 7 的纯静态公开站，用于替代 `nuxt-public/`。仓库中的目标 Cloudflare Pages 项目为 `myblog-astro-public`；旧 `nuxt-public/` 和 `myblogweb-cloudflarepage` 保留用于回滚。
 
 ## 架构结论
 
@@ -51,19 +51,22 @@ npm run verify
 npm run preview
 ```
 
-Node.js 要求为 `>=22.23.4`。
+`npm run check` 会先执行 `astro sync` 生成 Astro 类型，再执行 `tsc --noEmit`，因此删除 `.astro/` 后的新检出也能直接通过。Node.js 要求为 `>=22.23.4`。
 
 ## 迁移与上线步骤
 
-1. **保持旧站不动**：先把 `astro-public/` 部署为独立 Cloudflare Pages 项目，例如 `myblog-astro-public`，构建命令 `npm ci && npm run build`，输出目录 `dist`。
-2. **配置构建变量**：填入生产 `BLOG_API_BASE`、`PUBLIC_SITE_URL`、`PUBLIC_MEDIA_ORIGIN`；浏览器 API 基地址保持默认 `/api`。
+1. **保持旧站不动**：把 `astro-public/` 部署为独立 Cloudflare Pages 项目 `myblog-astro-public`，构建命令 `npm ci && npm run build`，输出目录 `dist`。
+2. **配置构建变量**：按需设置生产 `BLOG_API_BASE`、`PUBLIC_SITE_URL`、`PUBLIC_MEDIA_ORIGIN`；浏览器 API 基地址保持默认 `/api`。
 3. **使用预览域名验收**：逐项检查首页、文章（含 Mermaid 与富组件）、归档、日记、关于、画廊、游戏档案和三个游戏详情页；检查 390px/768px/1440px 布局与控制台。
-4. **校验部署产物**：确认 76 篇文章、85 条 sitemap URL、`_headers`、`_redirects`、`/robots.txt` 和文章旧 ID 的 301 重定向均存在。
-5. **切换流量**：在独立验证通过后，再通过 Cloudflare Worker 路由或 Pages 自定义域名把公开站流量切到新项目。先保留旧 Pages 项目和当前 Worker 部署版本。
-6. **回滚**：若出现路由、评论或 SEO 回归，立即把 Worker 路由/自定义域名恢复指向旧 Pages 项目；后台和 `blog-api` 不需要回滚。
+4. **校验部署产物**：确认文章静态页、sitemap URL、`_headers`、`_redirects`、`/robots.txt` 和文章旧 ID 的 301 重定向均存在。
+5. **更新后台重建目标**：确认预览验收通过后，把 `PAGES_DEPLOY_HOOK_URL` 或 API fallback 的 `PAGES_PROJECT_NAME` 指向 `myblog-astro-public`。
+6. **切换流量**：最后发布已将 `PUBLIC_PAGES_ORIGIN` 指向 `https://myblog-astro-public.pages.dev` 的 `blog-router`。先保留旧 Pages 项目和当前 Worker 部署版本。
+7. **回滚**：若出现路由、评论或 SEO 回归，把 Worker 的 `PUBLIC_PAGES_ORIGIN` 恢复为 `https://myblogweb-cloudflarepage.pages.dev`，并恢复后台旧目标，再重新发布 Worker；`blog-api` 和 D1 不需要回滚。
 
 ## 当前边界
 
+- 数学公式渲染是明确的非目标：本轮不引入 KaTeX 或 remark-math，文章的 `$...$` 继续按普通文本保留。
+- 代码修复和本地验证已完成；真实创建 Pages 项目、上传产物、更新生产 secret、发布 Worker、push、合并及 OpenSpec 归档仍待单独授权。
 - 画廊 hero 的旧版 Fade/Accordion/Coverflow 三套复杂动画已收敛为“精选画廊”网格，保留图片点击与全屏灯箱；如果后续要求像素级动画复刻，可单独作为增强项。
 - 画廊按分类和月份渐进加载，月内图片顺序按 API 时间倒序，不复制旧站的随机洗牌逻辑。
 - CodePlayground 的运行按钮仅针对文章中显式声明的 JavaScript 示例，使用带 5 秒超时的 Web Worker；它执行的是作者发布的代码，不应被当作不可信用户代码的安全沙箱。
@@ -71,8 +74,8 @@ Node.js 要求为 `>=22.23.4`。
 
 ## 验证基线
 
-- `npm test`：35 项通过（组件渲染、数据归一化、格式化、路由与配置）
-- `npm run check`：TypeScript 通过
+- `npm test`：40 项通过（组件渲染、内容安全、数据归一化、格式化、路由与迁移配置）
+- `npm run check`：先生成 Astro 类型，再通过 TypeScript 检查
 - `npm run build`：85 个静态页面通过
 - `npm run audit:content`：76 篇文章、0 未知组件、0 活跃 HTML 问题
 - `npm run test:browser`：在已构建的 `dist/` 上启动本地预览，用确定性 API 替身检查组件交互、首页、文章、画廊、游戏页和移动端溢出；控制台错误或断言失败会返回非零退出码

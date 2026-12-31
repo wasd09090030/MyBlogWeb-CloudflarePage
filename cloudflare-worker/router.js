@@ -51,7 +51,7 @@ async function fetchAdminPages(request, env, url) {
 
 function publicPagesUrl(request, env) {
   const url = new URL(request.url)
-  const origin = originFrom(env, 'PUBLIC_PAGES_ORIGIN', 'https://myblogweb-cloudflarepage.pages.dev')
+  const origin = originFrom(env, 'PUBLIC_PAGES_ORIGIN', 'https://myblog-astro-public.pages.dev')
   return new URL(url.pathname + url.search, origin)
 }
 

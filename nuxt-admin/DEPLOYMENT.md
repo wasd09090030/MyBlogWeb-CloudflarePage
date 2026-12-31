@@ -10,7 +10,7 @@ From `nuxt-admin/`:
 npx wrangler d1 create blog-db
 ```
 
-Copy the returned `database_id` into `wrangler.toml` locally or through the deployment environment. Do not commit production identifiers or secrets. Create the two Pages projects separately (`myblog-admin` and `myblogweb-cloudflarepage`) and set their origins in `cloudflare-worker/wrangler.toml`.
+Copy the returned `database_id` into `wrangler.toml` locally or through the deployment environment. Do not commit production identifiers or secrets. Create the target public Pages project `myblog-astro-public` and the separate `myblog-admin` Pages project, then set their origins in `cloudflare-worker/wrangler.toml`. Keep the old `myblogweb-cloudflarepage` project and `nuxt-public/` source unchanged for rollback until the new site has been observed in production.
 
 The Worker stores provider credentials only as secrets:
 
@@ -166,30 +166,34 @@ Export a backup before the first production write. After import, validate row co
 
 ## Deploy order
 
-Deployment is manual via local Wrangler (no GitHub Actions workflow). The order is fixed:
+Deployment is manual via local Wrangler (no GitHub Actions workflow). For the first cutover to the Astro public site, the order is:
 
 1. Apply D1 migrations and run Free/image API checks.
 2. Build and deploy the `blog-api` Worker.
-3. Generate and deploy the Admin SPA from `.output/public`.
-4. Deploy `blog-router` with the `BLOG_API` service binding.
-5. Generate and deploy the public Pages artifact.
+3. Generate and deploy the `myblog-admin` SPA from `.output/public`.
+4. Build and deploy `myblog-astro-public`, then verify the Pages preview URL.
+5. Update the admin deploy hook / `PAGES_PROJECT_NAME` target and publish `blog-router` with the `BLOG_API` service binding.
 
-Manual commands for the API and Admin Pages are:
+Manual commands are:
 
 ```powershell
 npm run deploy:api
 npm run deploy:pages
+cd ../astro-public
+npm ci
+npm test
+npm run check
+npm run build
+npm run audit:content
+npx wrangler pages deploy dist --project-name myblog-astro-public
 cd ../cloudflare-worker
 npm test
 npx wrangler deploy --config wrangler.toml
-cd ../nuxt-public
-$env:NUXT_PUBLIC_API_BASE_URL='/api'
-$env:NUXT_API_BASE_URL='https://wasd09090030.top/api'
-npm run generate
-npx wrangler pages deploy .output/public --project-name myblogweb-cloudflarepage
 ```
 
-The Admin SPA keeps `/admin/*` as its page routes and emits assets under `/admin/_nuxt/`. The router forwards that path unchanged to the Admin Pages origin, whose artifact is deployed from `.output/public`. Deep Admin routes fall back to the SPA entry document; API and image paths never use that fallback.
+Do not publish the updated router before `myblog-astro-public` is live and verified. Normal public-site content/code releases after cutover only require rebuilding and deploying `astro-public`.
+
+The Admin SPA keeps `/admin/*` as its page routes and emits assets under `/admin/_nuxt/`; Astro emits public assets under `/_astro/`. The router forwards admin paths unchanged to the Admin Pages origin. Deep Admin routes fall back to the SPA entry document; API and image paths never use that fallback.
 
 ## Password bootstrap and Free CPU canary
 
@@ -199,4 +203,4 @@ After the first import, use the reset endpoint with `ADMIN_RESET_TOKEN` to creat
 
 Through the public hostname, verify `/admin/login`, an authenticated Admin deep link, session/logout/password-change behavior, public article/gallery/comment APIs, gallery mutations, an image upload/list/delete cycle, and `/images/<public-id>` returning a validated external redirect. `/api/beatmaps/*` must return `410 BEATMAP_API_RETIRED`. Trigger one Pages deployment operation when its secret is enabled.
 
-Before D1 receives production writes, rollback is a router change back to the previous origins. After writes begin, export/restore or reverse-sync D1 before switching back. Keep the legacy .NET and old Nuxt sources read-only during the observation window; do not delete them in this change.
+Before D1 receives production writes, rollback is a router change back to the previous origins. To roll back the public cutover specifically, restore `PUBLIC_PAGES_ORIGIN` to `https://myblogweb-cloudflarepage.pages.dev`, restore the admin hook/project target, and republish `blog-router`; D1 and `blog-api` do not need to be rolled back. After D1 writes begin, an unrelated database rollback still requires export/restore or reverse-sync. Keep the legacy .NET, `nuxt-public/`, and old Pages project read-only during the observation window; do not delete them in this change.

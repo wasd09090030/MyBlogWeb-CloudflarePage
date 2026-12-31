@@ -426,7 +426,7 @@ const renderWebEmbed: ComponentRenderer = (node) => {
   const allow = asString(readProp(attrs, 'allow'), 'accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture')
   const allowFullscreen = asBoolean(readProp(attrs, 'allowFullscreen'), true)
   const captionHtml = caption ? `<figcaption class="content-embed__caption">${escapeHtml(caption)}</figcaption>` : ''
-  return `<div class="content-embed" data-content-embed data-url="${escapeHtml(requestedUrl || embedUrl)}" data-aspect-ratio="${escapeHtml(aspectRatio)}" data-platform="${escapeHtml(platform)}"><div class="content-embed__frame" style="aspect-ratio:${aspectRatio}"><iframe src="${escapeHtml(embedUrl)}" title="${escapeHtml(title)}" loading="lazy" allow="${escapeHtml(allow)}"${allowFullscreen ? ' allowfullscreen' : ''} sandbox="allow-scripts allow-same-origin allow-popups allow-presentation" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${captionHtml}</div>`
+  return `<div class="content-embed" data-content-embed data-url="${escapeHtml(requestedUrl || embedUrl)}" data-aspect-ratio="${escapeHtml(aspectRatio)}" data-platform="${escapeHtml(platform)}"><div class="content-embed__frame" style="aspect-ratio:${aspectRatio}"><iframe data-content-embed-frame src="${escapeHtml(embedUrl)}" title="${escapeHtml(title)}" loading="lazy" allow="${escapeHtml(allow)}"${allowFullscreen ? ' allowfullscreen' : ''} sandbox="allow-scripts allow-same-origin allow-popups allow-presentation" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${captionHtml}</div>`
 }
 
 const renderLinkCard: ComponentRenderer = (node) => {

@@ -13,7 +13,7 @@ Read **this** carefully.
 `)
 
   assert.match(result.html, /<aside[^>]*class="content-alert[^>]*-info[^>]*role="note"/)
-  assert.match(result.html, /content-alert__title[^>]*>Notice<\/p>/)
+  assert.match(result.html, /content-alert__title[^>]*>Notice<\/h4>/)
   assert.match(result.html, /Read <strong>this<\/strong> carefully\./)
   assert.deepEqual(result.warnings, [])
 })
@@ -57,16 +57,18 @@ Collapsed **body**
 ::
 `)
 
-  assert.match(result.html, /<ol[^>]*class="content-steps"/)
+  assert.match(result.html, /data-content-steps/)
+  assert.match(result.html, /class="content-steps__list"/)
   assert.match(result.html, /First step/)
   assert.match(result.html, /Second step/)
   assert.match(result.html, /<details[^>]*class="content-collapse"/)
-  assert.match(result.html, /<summary[^>]*>More content<\/summary>/)
-  assert.match(result.html, /<figure[^>]*class="content-image"/)
-  assert.match(result.html, /width="800"[^>]*height="600"/)
+  assert.match(result.html, /content-collapse__title[^>]*>More content</)
+  assert.match(result.html, /<figure[^>]*class="content-image(?:\s|")/)
+  assert.match(result.html, /max-width:800px/)
+  assert.match(result.html, /height:600px/)
   assert.match(result.html, /data-zoomable/)
   assert.match(result.html, /data-content-embed/)
-  assert.match(result.html, /youtube\.com/)
+  assert.match(result.html, /youtube-nocookie\.com/)
 })
 
 test('sanitizes active HTML while preserving code samples', async () => {
@@ -160,4 +162,160 @@ More text.
     { depth: 2, id: 'first-section', text: 'First section' },
     { depth: 3, id: 'child-section', text: 'Child section' }
   ])
+})
+
+test('renders half-star ratings with labels, scores and interactive controls', async () => {
+  const readonly = await renderArticleMarkdown(`::star-rating{rating="1.5" maxStars="5" label="主线剧情" showScore}
+::`)
+  assert.match(readonly.html, /class="content-star-rating[^"]*"/)
+  assert.match(readonly.html, /data-rating="1\.5"/)
+  assert.match(readonly.html, /data-max-stars="5"/)
+  assert.match(readonly.html, /主线剧情:/)
+  assert.match(readonly.html, /data-star-fill="100"/)
+  assert.match(readonly.html, /data-star-fill="50"/)
+  assert.match(readonly.html, />1\.5 \/ 5</)
+  assert.doesNotMatch(readonly.html, /data-star-input/)
+
+  const interactive = await renderArticleMarkdown(`::star-rating{rating="3" maxStars="5" readonly=false}
+::`)
+  assert.match(interactive.html, /data-star-input="1"/)
+  assert.match(interactive.html, /data-star-input="5"/)
+  assert.match(interactive.html, /role="radio"/)
+})
+
+test('renders steps with descriptions, state and native controls', async () => {
+  const result = await renderArticleMarkdown(`::steps{current="2" status="process" showControls clickable}
+---
+steps:
+  - title: "安装依赖"
+    description: "npm install"
+  - title: "运行测试"
+    description: "npm test"
+---
+::`)
+
+  assert.match(result.html, /data-content-steps/)
+  assert.match(result.html, /data-current="2"/)
+  assert.match(result.html, /安装依赖/)
+  assert.match(result.html, /npm install/)
+  assert.match(result.html, /运行测试/)
+  assert.match(result.html, /npm test/)
+  assert.match(result.html, /aria-current="step"/)
+  assert.match(result.html, /data-step-select="1"/)
+  assert.match(result.html, /data-steps-prev/)
+  assert.match(result.html, /data-steps-next/)
+  assert.match(result.html, /data-steps-complete/)
+})
+
+test('supports collapse defaultOpen and a named title slot', async () => {
+  const result = await renderArticleMarkdown(`::collapse{defaultOpen}
+#title
+Custom **title**
+#default
+Collapsed **body**
+::`)
+
+  assert.match(result.html, /<details[^>]*class="content-collapse"[^>]*open/)
+  assert.match(result.html, /content-collapse__title[^>]*>\s*Custom <strong>title<\/strong>/)
+  assert.match(result.html, /content-collapse__body[^>]*>\s*Collapsed <strong>body<\/strong>/)
+})
+
+test('renders image-enhanced defaults and explicit presentation props', async () => {
+  const defaults = await renderArticleMarkdown(`::image-enhanced{src="https://example.com/default.webp" caption="Default"}
+::`)
+  assert.match(defaults.html, /<img[^>]+loading="lazy"/)
+  assert.match(defaults.html, /data-zoomable/)
+
+  const styled = await renderArticleMarkdown(`::image-enhanced{src="https://example.com/styled.webp" alt="Styled" caption="Styled caption" title="Hover" width="300" height="200" align="right" shadow border rounded zoomable=false lazy=false}
+::`)
+  assert.match(styled.html, /content-image--align-right/)
+  assert.match(styled.html, /content-image--shadow/)
+  assert.match(styled.html, /content-image--border/)
+  assert.match(styled.html, /content-image--rounded/)
+  assert.match(styled.html, /max-width:300px/)
+  assert.match(styled.html, /height:200px/)
+  assert.match(styled.html, /<img[^>]+loading="eager"/)
+  assert.match(styled.html, /<img[^>]+title="Hover"/)
+  assert.doesNotMatch(styled.html, /data-zoomable/)
+})
+
+test('renders image comparison with a keyboard-accessible slider and labels', async () => {
+  const result = await renderArticleMarkdown(`::image-comparison{before="https://example.com/before.webp" after="https://example.com/after.webp" aspectRatio="16/9" beforeLabel="优化前" afterLabel="优化后"}
+::`)
+
+  assert.match(result.html, /data-content-image-comparison/)
+  assert.match(result.html, /data-comparison-position="50"/)
+  assert.match(result.html, /role="slider"/)
+  assert.match(result.html, /aria-valuenow="50"/)
+  assert.match(result.html, /aria-valuemin="0"/)
+  assert.match(result.html, /aria-valuemax="100"/)
+  assert.match(result.html, /优化前/)
+  assert.match(result.html, /优化后/)
+  assert.match(result.html, /aspect-ratio:16\/9/)
+  assert.match(result.html, /https:\/\/example\.com\/before\.webp/)
+  assert.match(result.html, /https:\/\/example\.com\/after\.webp/)
+})
+
+test('renders typewriter text from props or default slot with animation metadata', async () => {
+  const fromProp = await renderArticleMarkdown(`::type-writer{text="Hello world" speed="25" delay="10" cursor loop}
+::`)
+  assert.match(fromProp.html, /data-content-typewriter/)
+  assert.match(fromProp.html, /data-speed="25"/)
+  assert.match(fromProp.html, /data-delay="10"/)
+  assert.match(fromProp.html, /data-cursor="true"/)
+  assert.match(fromProp.html, /data-loop="true"/)
+  assert.match(fromProp.html, /Hello world/)
+
+  const fromSlot = await renderArticleMarkdown(`::type-writer{speed="40"}
+你好，Astro
+::`)
+  assert.match(fromSlot.html, /data-content-typewriter/)
+  assert.match(fromSlot.html, /你好，Astro/)
+})
+
+test('renders whitelisted web embeds and safe fallback links', async () => {
+  const urlEmbed = await renderArticleMarkdown(`::web-embed{url="https://www.bilibili.com/video/BV1woZjBaE9U" aspectRatio="16/9" title="示例视频"}
+::`)
+  assert.match(urlEmbed.html, /<iframe[^>]+src="https:\/\/player\.bilibili\.com\/player\.html\?bvid=BV1woZjBaE9U/)
+  assert.match(urlEmbed.html, /loading="lazy"/)
+  assert.match(urlEmbed.html, /sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"/)
+  assert.match(urlEmbed.html, /title="示例视频"/)
+
+  const platformEmbed = await renderArticleMarkdown(`::web-embed{platform="youtube" vid="dQw4w9WgXcQ" aspectRatio="4/3"}
+::`)
+  assert.match(platformEmbed.html, /<iframe[^>]+src="https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/)
+  assert.match(platformEmbed.html, /aspect-ratio:4\/3/)
+
+  const fallback = await renderArticleMarkdown(`::web-embed{url="https://example.com/unsupported"}
+::`)
+  assert.doesNotMatch(fallback.html, /<iframe/)
+  assert.match(fallback.html, /href="https:\/\/example\.com\/unsupported"/)
+  assert.match(fallback.html, /rel="noopener noreferrer"/)
+})
+
+test('defaults code playgrounds to javascript and adds github-card metadata containers', async () => {
+  const playground = await renderArticleMarkdown(`::code-playground
+console.log('hello')
+::`)
+  assert.match(playground.html, /data-lang="javascript"/)
+  assert.match(playground.html, /language-javascript/)
+  assert.doesNotMatch(playground.html, /data-playground-run/)
+
+  const github = await renderArticleMarkdown(`::github-card{repo="vuejs/core"}
+::`)
+  assert.match(github.html, /data-content-github-card/)
+  assert.match(github.html, /data-repo="vuejs\/core"/)
+  assert.match(github.html, /href="https:\/\/github\.com\/vuejs\/core"/)
+  assert.match(github.html, /data-github-card-body/)
+})
+
+test('renders spoilers as native expandable details with configured labels', async () => {
+  const result = await renderArticleMarkdown(`::spoiler{label="剧情剧透" clickText="点击揭晓" open}
+隐藏的 **结局**
+::`)
+  assert.match(result.html, /<details[^>]*class="content-spoiler"[^>]*open/)
+  assert.match(result.html, /data-content-spoiler/)
+  assert.match(result.html, /data-click-text="点击揭晓"/)
+  assert.match(result.html, /剧情剧透/)
+  assert.match(result.html, /隐藏的 <strong>结局<\/strong>/)
 })

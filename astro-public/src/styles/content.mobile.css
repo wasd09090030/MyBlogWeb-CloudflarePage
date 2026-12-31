@@ -14,8 +14,32 @@
     margin-block: 1rem;
   }
 
-  .article-prose .content-image-comparison {
-    grid-template-columns: 1fr;
+  .article-prose .content-steps__controls {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .article-prose .content-star-rating__star {
+    width: 1.2rem;
+    height: 1.2rem;
+    font-size: 1.2rem;
+  }
+
+  .article-prose .content-image-comparison__label {
+    top: 0.5rem;
+    font-size: 0.7rem;
+  }
+
+  .article-prose .content-image-comparison__label--before { left: 0.5rem; }
+  .article-prose .content-image-comparison__label--after { right: 0.5rem; }
+
+  .article-prose .content-image-comparison__grip {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .article-prose .content-embed {
+    padding: 0.35rem;
   }
 
   .article-prose .content-tabs__panel,

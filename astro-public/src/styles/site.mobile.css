@@ -24,22 +24,30 @@
     gap: 0.65rem;
   }
 
-  .site-nav {
-    flex: 1;
-    justify-content: flex-start;
-    overflow-x: auto;
-    padding-block: 0.2rem;
-    scrollbar-width: none;
+  .site-nav,
+  .site-search-trigger { display: none; }
+
+  .site-menu-toggle {
+    display: grid;
+    margin-left: auto;
   }
 
-  .site-nav::-webkit-scrollbar {
-    display: none;
+  .site-search-dialog {
+    width: min(100% - 1rem, 42rem);
   }
 
-  .site-nav__link {
-    flex-shrink: 0;
-    padding: 0.45rem 0.6rem;
-    font-size: 0.86rem;
+  .site-search-dialog__header,
+  .site-search-dialog__tags,
+  .site-search-dialog__footer {
+    padding-inline: 1rem;
+  }
+
+  .site-search-dialog__field {
+    margin-inline: 1rem;
+  }
+
+  .site-drawer {
+    width: min(22rem, 92vw);
   }
 
   .site-main {

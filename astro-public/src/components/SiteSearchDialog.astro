@@ -1,0 +1,31 @@
+---
+const popularTags = ['Astro', 'Cloudflare', 'Vue', 'C#', '.NET']
+---
+
+<dialog class="site-search-dialog" data-search-dialog aria-labelledby="site-search-title">
+  <form class="site-search-dialog__panel" data-search-form>
+    <header class="site-search-dialog__header">
+      <div>
+        <p class="site-search-dialog__eyebrow">Archive search</p>
+        <h2 id="site-search-title">搜索文章</h2>
+      </div>
+      <button class="site-search-dialog__close" type="button" data-dialog-close aria-label="关闭搜索">×</button>
+    </header>
+
+    <label class="site-search-dialog__field">
+      <span class="sr-only">搜索关键词</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16.5 16.5 4 4" /></svg>
+      <input data-search-input type="search" name="search" placeholder="输入标题、标签或正文关键词" autocomplete="off" />
+    </label>
+
+    <div class="site-search-dialog__tags" aria-label="常用搜索">
+      <span>常用主题</span>
+      {popularTags.map(tag => <button type="button" data-search-suggestion={tag}>{tag}</button>)}
+    </div>
+
+    <footer class="site-search-dialog__footer">
+      <span>按 Enter 开始检索</span>
+      <button class="site-search-dialog__submit" type="submit">搜索文章</button>
+    </footer>
+  </form>
+</dialog>

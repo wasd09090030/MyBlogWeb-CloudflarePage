@@ -10,12 +10,12 @@
 
 ## 模块 2：导航搜索与换页
 
-- [ ] 2.1 先扩展 `browser-smoke.ts` 的导航断言：移动抽屉打开/关闭与焦点恢复、`/` 打开搜索、搜索提交到 `/?search=...`、当前导航激活态；运行构建后的浏览器烟测确认失败。
-- [ ] 2.2 改造 `BaseLayout.astro` 的桌面导航、移动菜单按钮、原生 `<dialog>` 抽屉和搜索弹窗，保留当前六个主入口。
-- [ ] 2.3 实现 `src/scripts/site-shell.ts` 的对话框焦点、滚动锁、Escape 关闭和 `/` 快捷键，不拦截输入控件。
-- [ ] 2.4 增加原生跨文档 View Transitions CSS 和真实导航进度条脚本；不支持或减少动态效果时优雅降级。
-- [ ] 2.5 在成对桌面/移动样式中完成导航激活态、滚动收起、抽屉和搜索弹窗样式。
-- [ ] 2.6 运行模块验证：`npm run check && npm run build && npm run test:browser`。
+- [x] 2.1 先扩展 `browser-smoke.ts` 的导航断言：移动抽屉打开/关闭与焦点恢复、`/` 打开搜索、搜索提交到 `/?search=...`、当前导航激活态；运行构建后的浏览器烟测确认失败。
+- [x] 2.2 改造 `BaseLayout.astro` 的桌面导航、移动菜单按钮、原生 `<dialog>` 抽屉和搜索弹窗，保留当前六个主入口。
+- [x] 2.3 实现 `src/scripts/site-shell.ts` 的对话框焦点、滚动锁、Escape 关闭和 `/` 快捷键，不拦截输入控件。
+- [x] 2.4 增加原生跨文档 View Transitions CSS 和真实导航进度条脚本；不支持或减少动态效果时优雅降级。
+- [x] 2.5 在成对桌面/移动样式中完成导航激活态、滚动收起、抽屉和搜索弹窗样式。
+- [x] 2.6 运行模块验证：`npm run check && npm run build && npm run test:browser`。
 
 ## 模块 3：首页欢迎区
 

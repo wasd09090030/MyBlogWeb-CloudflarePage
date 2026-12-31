@@ -202,15 +202,16 @@ const readArticleSamples = (): Promise<BuiltArticleSample[]> => {
   return articleSamplesPromise
 }
 
-const readBuiltAssets = async (): Promise<{ styles: string[]; script: string }> => {
+const readBuiltAssets = async (): Promise<{ styles: string[]; scripts: string[] }> => {
   const [sample] = await readArticleSamples()
   if (!sample) throw new Error('dist/article must contain at least one built article')
   const styles = [...sample.html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)]
     .map(match => match[1])
     .filter(href => href.startsWith('/_astro/'))
-  const script = sample.html.match(/<script[^>]+type="module"[^>]+src="([^"]+\.js)"/)?.[1]
-  if (!script) throw new Error('Could not locate the built article enhancement script')
-  return { styles, script }
+  const scripts = [...sample.html.matchAll(/<script[^>]+type="module"[^>]+src="([^"]+\.js)"/g)]
+    .map(match => match[1])
+  if (scripts.length === 0) throw new Error('Could not locate the built article scripts')
+  return { styles, scripts }
 }
 
 const findInteractiveArticleRoute = async (): Promise<string> => {
@@ -226,7 +227,8 @@ const createFixtureHtml = async (): Promise<string> => {
   const rendered = await renderArticleMarkdown(fixtureMarkdown, { renderMermaid: false })
   const assets = await readBuiltAssets()
   const links = assets.styles.map(href => `<link rel="stylesheet" href="${href}">`).join('')
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Component smoke</title>${links}</head><body><main class="site-main"><article class="article-page"><div class="article-body"><div class="article-prose">${rendered.html}</div></div></article></main><script type="module" src="${assets.script}"></script></body></html>`
+  const scripts = assets.scripts.map(src => `<script type="module" src="${src}"></script>`).join('')
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Component smoke</title>${links}</head><body><main class="site-main"><article class="article-page"><div class="article-body"><div class="article-prose">${rendered.html}</div></div></article></main>${scripts}</body></html>`
 }
 
 const installRoutes = async (context: Awaited<ReturnType<Browser['newContext']>>, port: number): Promise<void> => {
@@ -396,6 +398,7 @@ const main = async (): Promise<void> => {
     const shellPage = await context.newPage()
     const shellErrors = trackErrors(shellPage)
     await shellPage.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' })
+    assert.equal((await shellPage.locator('.site-nav__link[aria-current="page"]').textContent())?.trim(), '首页')
     assert.equal(await shellPage.locator('[data-quick-actions] a[href="/"]').count(), 0)
     assert.equal(await shellPage.evaluate(() => getComputedStyle(document.querySelector('.site-atmosphere__sakura')!).display), 'block')
     await shellPage.locator('[data-theme-toggle]').click()
@@ -407,8 +410,30 @@ const main = async (): Promise<void> => {
     await shellPage.reload({ waitUntil: 'domcontentloaded' })
     assert.equal(await shellPage.locator('html').getAttribute('data-atmosphere'), 'off')
     assert.equal(await shellPage.evaluate(() => document.documentElement.classList.contains('dark')), true)
+
+    await shellPage.keyboard.press('/')
+    assert.equal(await shellPage.locator('[data-search-dialog]').getAttribute('open'), '')
+    assert.equal(await shellPage.evaluate(() => document.activeElement?.hasAttribute('data-search-input')), true)
+    await shellPage.locator('[data-search-input]').fill('devflow')
+    await shellPage.keyboard.press('Enter')
+    await shellPage.waitForURL(url => url.searchParams.get('search') === 'devflow')
     await shellPage.close()
     assert.deepEqual(shellErrors, [])
+
+    const mobileShellPage = await context.newPage()
+    const mobileShellErrors = trackErrors(mobileShellPage)
+    await mobileShellPage.setViewportSize({ width: 390, height: 844 })
+    await mobileShellPage.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' })
+    const menuTrigger = mobileShellPage.locator('[data-menu-open]')
+    await menuTrigger.click()
+    assert.equal(await mobileShellPage.locator('[data-site-drawer]').getAttribute('open'), '')
+    assert.equal(await mobileShellPage.evaluate(() => document.body.classList.contains('site-dialog-open')), true)
+    await mobileShellPage.keyboard.press('Escape')
+    await mobileShellPage.waitForFunction(() => !document.querySelector('[data-site-drawer]')?.hasAttribute('open'))
+    assert.equal(await mobileShellPage.evaluate(() => document.activeElement?.hasAttribute('data-menu-open')), true)
+    assert.equal(await mobileShellPage.evaluate(() => document.body.classList.contains('site-dialog-open')), false)
+    await mobileShellPage.close()
+    assert.deepEqual(mobileShellErrors, [])
 
     const homePage = await context.newPage()
     const homeErrors = trackErrors(homePage)

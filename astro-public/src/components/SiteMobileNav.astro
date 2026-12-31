@@ -1,0 +1,49 @@
+---
+interface NavItem {
+  href: string
+  label: string
+}
+
+interface Props {
+  items: NavItem[]
+  currentPath: string
+}
+
+const { items, currentPath } = Astro.props
+const isCurrent = (href: string) => href === '/'
+  ? currentPath === '/'
+  : currentPath === href || currentPath.startsWith(`${href}/`)
+---
+
+<dialog class="site-drawer" data-site-drawer aria-labelledby="site-drawer-title">
+  <div class="site-drawer__panel">
+    <header class="site-drawer__header">
+      <div>
+        <p>Navigation</p>
+        <h2 id="site-drawer-title">导航菜单</h2>
+      </div>
+      <button class="site-drawer__close" type="button" data-drawer-close aria-label="关闭导航菜单">×</button>
+    </header>
+
+    <nav class="site-drawer__nav" aria-label="移动端导航">
+      {items.map(item => (
+        <a
+          href={item.href}
+          class:list={['site-drawer__link', { 'is-active': isCurrent(item.href) }]}
+          aria-current={isCurrent(item.href) ? 'page' : undefined}
+        >
+          {item.label}
+          <span aria-hidden="true">→</span>
+        </a>
+      ))}
+    </nav>
+
+    <div class="site-drawer__footer">
+      <button type="button" class="site-drawer__search" data-search-open>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16.5 16.5 4 4" /></svg>
+        搜索文章
+        <span aria-hidden="true">/</span>
+      </button>
+    </div>
+  </div>
+</dialog>

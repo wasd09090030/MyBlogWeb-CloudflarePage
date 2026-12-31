@@ -2,7 +2,9 @@
 import '../styles/global.css'
 
 import SiteAtmosphere from '../components/SiteAtmosphere.astro'
+import SiteMobileNav from '../components/SiteMobileNav.astro'
 import SiteQuickActions from '../components/SiteQuickActions.astro'
+import SiteSearchDialog from '../components/SiteSearchDialog.astro'
 import { BLOG_MEDIA_ORIGIN, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from '../config/site.ts'
 import { resolveMediaUrl } from '../lib/media.ts'
 
@@ -38,8 +40,20 @@ const ogImage = image
 const serializedJsonLd = jsonLd
   ? JSON.stringify(jsonLd).replace(/</g, '\\u003c')
   : ''
-const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/'
-const isHome = currentPath === '/' || currentPath === '/index.html'
+const rawPath = Astro.url.pathname.replace(/\/$/, '') || '/'
+const currentPath = rawPath === '/index.html' ? '/' : rawPath.replace(/\.html$/, '') || '/'
+const isHome = currentPath === '/'
+const navItems = [
+  { href: '/', label: '首页' },
+  { href: '/archive', label: '归档' },
+  { href: '/archive/diary', label: '日记' },
+  { href: '/gallery', label: '画廊' },
+  { href: '/games', label: '游戏' },
+  { href: '/about', label: '关于' }
+]
+const isCurrent = (href: string) => href === '/'
+  ? currentPath === '/'
+  : currentPath === href || currentPath.startsWith(`${href}/`)
 ---
 
 <!DOCTYPE html>
@@ -95,6 +109,7 @@ const isHome = currentPath === '/' || currentPath === '/index.html'
     {jsonLd && <script type="application/ld+json" is:inline set:html={serializedJsonLd} />}
   </head>
   <body>
+    <div class="site-route-progress" data-route-progress aria-hidden="true"></div>
     <SiteAtmosphere />
     <SiteQuickActions isHome={isHome} />
 
@@ -105,21 +120,33 @@ const isHome = currentPath === '/' || currentPath === '/index.html'
           <span>{SITE_NAME}</span>
         </a>
         <nav class="site-nav" aria-label="主导航">
-          <a class="site-nav__link" href="/">首页</a>
-          <a class="site-nav__link" href="/archive">归档</a>
-          <a class="site-nav__link" href="/archive/diary">日记</a>
-          <a class="site-nav__link" href="/gallery">画廊</a>
-          <a class="site-nav__link" href="/games">游戏</a>
-          <a class="site-nav__link" href="/about">关于</a>
+          {navItems.map(item => (
+            <a
+              class:list={['site-nav__link', { 'is-active': isCurrent(item.href) }]}
+              href={item.href}
+              aria-current={isCurrent(item.href) ? 'page' : undefined}
+            >{item.label}</a>
+          ))}
         </nav>
+        <button class="site-search-trigger" type="button" data-search-open aria-label="搜索文章">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16.5 16.5 4 4" /></svg>
+          <span>搜索</span>
+          <kbd>/</kbd>
+        </button>
+        <button class="site-menu-toggle" type="button" data-menu-open aria-label="打开导航菜单">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
       </div>
     </header>
+
+    <SiteMobileNav items={navItems} currentPath={currentPath} />
+    <SiteSearchDialog />
 
     <main class="site-main">
       <slot />
     </main>
 
-    <footer class="site-footer">
+    <footer class="site-footer" data-site-footer>
       <div class="site-footer__inner">
         <span>© {new Date().getFullYear()} {SITE_NAME}</span>
         <span>Astro static content site</span>

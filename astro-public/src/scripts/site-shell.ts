@@ -102,3 +102,99 @@ const syncImageState = (image: HTMLImageElement) => {
   }
 }
 document.querySelectorAll<HTMLImageElement>('[data-image-frame] img').forEach(syncImageState)
+
+const searchDialog = document.querySelector<HTMLDialogElement>('[data-search-dialog]')
+const drawer = document.querySelector<HTMLDialogElement>('[data-site-drawer]')
+const searchInput = document.querySelector<HTMLInputElement>('[data-search-input]')
+let dialogTrigger: HTMLElement | null = null
+
+const syncDialogBodyState = () => {
+  document.body.classList.toggle('site-dialog-open', Boolean(searchDialog?.open || drawer?.open))
+}
+
+const openDialog = (dialog: HTMLDialogElement | null, trigger: HTMLElement | null) => {
+  if (!dialog || dialog.open) return
+  dialogTrigger = trigger
+  dialog.showModal()
+  syncDialogBodyState()
+}
+
+const closeDialog = (dialog: HTMLDialogElement | null) => {
+  if (!dialog?.open) return
+  dialog.close()
+}
+
+for (const dialog of [searchDialog, drawer]) {
+  dialog?.addEventListener('close', () => {
+    syncDialogBodyState()
+    if (searchDialog?.open || drawer?.open) return
+    if (dialogTrigger?.isConnected) dialogTrigger.focus({ preventScroll: true })
+    dialogTrigger = null
+  })
+  dialog?.addEventListener('click', (event) => {
+    if (event.target === dialog) closeDialog(dialog)
+  })
+}
+
+const menuTrigger = document.querySelector<HTMLButtonElement>('[data-menu-open]')
+menuTrigger?.addEventListener('click', () => openDialog(drawer, menuTrigger))
+drawer?.querySelector('[data-drawer-close]')?.addEventListener('click', () => closeDialog(drawer))
+
+document.querySelectorAll<HTMLElement>('[data-search-open]').forEach((trigger) => {
+  trigger.addEventListener('click', () => {
+    if (drawer?.open) {
+      closeDialog(drawer)
+      openDialog(searchDialog, menuTrigger)
+    } else {
+      openDialog(searchDialog, trigger)
+    }
+    searchInput?.focus()
+  })
+})
+
+searchDialog?.querySelector('[data-dialog-close]')?.addEventListener('click', () => closeDialog(searchDialog))
+searchDialog?.querySelectorAll<HTMLButtonElement>('[data-search-suggestion]').forEach((button) => {
+  button.addEventListener('click', () => {
+    if (!searchInput) return
+    searchInput.value = button.dataset.searchSuggestion || button.textContent || ''
+    searchInput.focus()
+  })
+})
+
+searchDialog?.querySelector<HTMLFormElement>('[data-search-form]')?.addEventListener('submit', (event) => {
+  event.preventDefault()
+  const query = searchInput?.value.trim() || ''
+  if (!query) {
+    searchInput?.focus()
+    return
+  }
+  const url = new URL('/', window.location.origin)
+  url.searchParams.set('search', query)
+  window.location.assign(url.href)
+})
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    if (searchDialog?.open) closeDialog(searchDialog)
+    else if (drawer?.open) closeDialog(drawer)
+    return
+  }
+  if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || searchDialog?.open || drawer?.open) return
+  const target = event.target as HTMLElement | null
+  if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
+  event.preventDefault()
+  openDialog(searchDialog, document.activeElement instanceof HTMLElement ? document.activeElement : null)
+  searchInput?.focus()
+})
+
+const routeProgress = document.querySelector<HTMLElement>('[data-route-progress]')
+document.addEventListener('click', (event) => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  const link = (event.target as HTMLElement | null)?.closest<HTMLAnchorElement>('a[href]')
+  if (!link || link.target === '_blank' || link.hasAttribute('download')) return
+  const destination = new URL(link.href, window.location.href)
+  if (destination.origin !== window.location.origin) return
+  if (destination.pathname === window.location.pathname && destination.search === window.location.search) return
+  routeProgress?.classList.add('is-active')
+})
+window.addEventListener('pageshow', () => routeProgress?.classList.remove('is-active'))

@@ -45,7 +45,9 @@
   }
 }
 
+:root.light { color-scheme: light; }
 :root.dark {
+  color-scheme: dark;
   --bg-primary: #241a17;
   --bg-secondary: #2e211d;
   --bg-tertiary: #3b2923;

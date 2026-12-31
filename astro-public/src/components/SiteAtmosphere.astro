@@ -1,0 +1,40 @@
+---
+const petals = Array.from({ length: 12 }, (_, index) => {
+  const seed = index + 1
+  const x = (seed * 37) % 100
+  const drift = ((seed * 17) % 41) - 20
+  const duration = 8 + ((seed * 7) % 50) / 10
+  const delay = -((seed * 13) % 50) / 10
+  const size = 0.78 + ((seed * 11) % 7) / 10
+  return {
+    image: `/flower/f0${index % 2 + 1}.webp`,
+    style: `--petal-x:${x}%;--petal-drift:${drift}vw;--petal-duration:${duration}s;--petal-delay:${delay}s;--petal-size:${size};`
+  }
+})
+
+const stars = Array.from({ length: 40 }, (_, index) => {
+  const seed = index + 1
+  const x = (seed * 43) % 100
+  const y = (seed * 29) % 100
+  const size = 1 + ((seed * 5) % 3) / 2
+  const opacity = 0.2 + ((seed * 7) % 4) * 0.08
+  const duration = 2.4 + ((seed * 11) % 22) / 10
+  const delay = -((seed * 13) % 60) / 10
+  return {
+    style: `--star-x:${x}%;--star-y:${y}%;--star-size:${size}px;--star-opacity:${opacity};--star-duration:${duration}s;--star-delay:${delay}s;`
+  }
+})
+---
+
+<div class="site-atmosphere" data-site-atmosphere aria-hidden="true">
+  <div class="site-atmosphere__sakura">
+    {petals.map(petal => (
+      <span class="site-petal" style={petal.style}>
+        <img src={petal.image} alt="" width="24" height="24" loading="lazy" decoding="async" />
+      </span>
+    ))}
+  </div>
+  <div class="site-atmosphere__stars">
+    {stars.map(star => <span class="site-star" style={star.style}></span>)}
+  </div>
+</div>

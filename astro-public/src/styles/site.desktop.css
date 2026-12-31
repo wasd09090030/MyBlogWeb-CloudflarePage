@@ -39,7 +39,15 @@ img {
   border-bottom: 1px solid color-mix(in srgb, var(--border-color) 80%, transparent);
   background: color-mix(in srgb, var(--bg-primary) 88%, transparent);
   backdrop-filter: blur(16px);
+  transition: transform 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
 }
+
+.site-header--scrolled {
+  background: color-mix(in srgb, var(--bg-primary) 94%, transparent);
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--text-primary) 10%, transparent);
+}
+
+.site-header--hidden { transform: translateY(-105%); }
 
 .site-header__inner,
 .site-main,

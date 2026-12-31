@@ -1,0 +1,21 @@
+@media (max-width: 768px) {
+  .quick-actions {
+    right: 14px;
+    bottom: 18px;
+    gap: 5px;
+    padding: 5px;
+    border-radius: 24px;
+  }
+
+  .quick-action {
+    width: 36px;
+    height: 36px;
+  }
+
+  .quick-action__tip { display: none; }
+}
+
+@media (max-width: 576px) {
+  .site-petal { width: calc(18px * var(--petal-size)); height: calc(18px * var(--petal-size)); }
+  .site-star:nth-child(n + 29) { display: none; }
+}

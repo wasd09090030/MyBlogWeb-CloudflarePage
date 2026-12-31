@@ -1,6 +1,8 @@
 ---
 import '../styles/global.css'
 
+import SiteAtmosphere from '../components/SiteAtmosphere.astro'
+import SiteQuickActions from '../components/SiteQuickActions.astro'
 import { BLOG_MEDIA_ORIGIN, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from '../config/site.ts'
 import { resolveMediaUrl } from '../lib/media.ts'
 
@@ -36,12 +38,27 @@ const ogImage = image
 const serializedJsonLd = jsonLd
   ? JSON.stringify(jsonLd).replace(/</g, '\\u003c')
   : ''
+const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/'
+const isHome = currentPath === '/' || currentPath === '/index.html'
 ---
 
 <!DOCTYPE html>
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
+    <script is:inline>
+      (() => {
+        const root = document.documentElement
+        try {
+          const theme = localStorage.getItem('wyrmkk-theme')
+          if (theme === 'light' || theme === 'dark') root.classList.add(theme)
+          else root.classList.add(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+          if (localStorage.getItem('wyrmkk-atmosphere') === 'off') root.dataset.atmosphere = 'off'
+        } catch {
+          root.classList.add(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        }
+      })()
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="generator" content={Astro.generator} />
     <title>{pageTitle}</title>
@@ -78,7 +95,10 @@ const serializedJsonLd = jsonLd
     {jsonLd && <script type="application/ld+json" is:inline set:html={serializedJsonLd} />}
   </head>
   <body>
-    <header class="site-header">
+    <SiteAtmosphere />
+    <SiteQuickActions isHome={isHome} />
+
+    <header class="site-header" data-site-header>
       <div class="site-header__inner">
         <a class="site-brand" href="/" aria-label={`${SITE_NAME} 首页`}>
           <img class="site-brand__logo" src="/icon/logo.webp" alt="" width="72" height="36" />
@@ -105,5 +125,9 @@ const serializedJsonLd = jsonLd
         <span>Astro static content site</span>
       </div>
     </footer>
+
+    <script>
+      import '../scripts/site-shell.ts'
+    </script>
   </body>
 </html>

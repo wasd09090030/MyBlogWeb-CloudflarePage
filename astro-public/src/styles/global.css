@@ -6,5 +6,7 @@
 @import "./site.mobile.css";
 @import "./site-atmosphere.desktop.css";
 @import "./site-atmosphere.mobile.css";
+@import "./home-welcome.desktop.css";
+@import "./home-welcome.mobile.css";
 @import "./content.desktop.css";
 @import "./content.mobile.css";

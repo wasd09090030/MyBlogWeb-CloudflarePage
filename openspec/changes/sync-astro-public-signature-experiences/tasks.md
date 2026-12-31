@@ -19,12 +19,12 @@
 
 ## 模块 3：首页欢迎区
 
-- [ ] 3.1 先扩展 `browser-smoke.ts`：验证 Welcome 标题、三张导航卡、随机文章跳转、无文章禁用、筛选状态隐藏 Welcome；运行确认失败。
-- [ ] 3.2 新增 `src/components/HomeWelcome.astro`，输出杂志式横幅、逐字标题、剪影、按钮和三张导航卡，不依赖客户端渲染正文。
-- [ ] 3.3 新增成对 `home-welcome.desktop.css` / `home-welcome.mobile.css`，移植旧站三档布局、剪影、点阵、卡片和入场效果，并接入减少动态效果。
-- [ ] 3.4 在 `index.astro` 用 Welcome 替换通用 Hero，输出文章链接数据并保留无脚本内容；实现脚本增强前的筛选状态无闪烁策略。
-- [ ] 3.5 实现随机文章安全选择与连续点击不重复，空文章时禁用按钮。
-- [ ] 3.6 运行模块验证：`npm run check && npm run build && npm run test:browser`。
+- [x] 3.1 先扩展 `browser-smoke.ts`：验证 Welcome 标题、三张导航卡、随机文章跳转、无文章禁用、筛选状态隐藏 Welcome；运行确认失败。
+- [x] 3.2 新增 `src/components/HomeWelcome.astro`，输出杂志式横幅、逐字标题、剪影、按钮和三张导航卡，不依赖客户端渲染正文。
+- [x] 3.3 新增成对 `home-welcome.desktop.css` / `home-welcome.mobile.css`，移植旧站三档布局、剪影、点阵、卡片和入场效果，并接入减少动态效果。
+- [x] 3.4 在 `index.astro` 用 Welcome 替换通用 Hero，输出文章链接数据并保留无脚本内容；实现脚本增强前的筛选状态无闪烁策略。
+- [x] 3.5 实现随机文章安全选择与连续点击不重复，空文章时禁用按钮。
+- [x] 3.6 运行模块验证：`npm run check && npm run build && npm run test:browser`。
 
 ## 模块 4：首页文章浏览
 

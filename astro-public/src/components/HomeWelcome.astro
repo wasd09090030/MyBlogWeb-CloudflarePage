@@ -1,0 +1,71 @@
+---
+interface Props {
+  articleCount: number
+}
+
+const { articleCount } = Astro.props
+const titleChars = [
+  ...'你好，我是 '.split('').map(char => ({ char, em: false })),
+  ...'WyrmKk'.split('').map(char => ({ char, em: true }))
+]
+---
+
+<section class="welcome-section" data-home-welcome aria-labelledby="welcome-title">
+  <div class="peach-hero hero-magazine">
+    <div class="hero-dots" aria-hidden="true"></div>
+    <div class="hero-girl" aria-hidden="true"></div>
+    <div class="hero-mag-content">
+      <p class="hero-eyebrow">Blog — Est. 2026 · № 04</p>
+      <h1 class="hero-title" id="welcome-title" aria-label="你好，我是 WyrmKk">
+        {titleChars.map((item, index) => (
+          <span
+            class:list={['hero-ch', { 'hero-ch-em': item.em }]}
+            style={`--hero-delay:${(0.08 + index * 0.045).toFixed(3)}s`}
+            aria-hidden="true"
+          >{item.char}</span>
+        ))}
+      </h1>
+      <p class="hero-sub">记录代码 · 游戏 · 生活</p>
+      <div class="hero-cta">
+        <button
+          type="button"
+          class="hero-btn-primary"
+          data-random-article
+          disabled={articleCount === 0}
+          title={articleCount === 0 ? '暂时没有可探索的文章' : undefined}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.5l2 10H20M14 7h6m-3-3 3 3-3 3" /></svg>
+          <span>{articleCount === 0 ? '暂无文章' : '开始探索'}</span>
+        </button>
+        <a class="hero-btn-ghost" href="/gallery">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2" /><circle cx="9" cy="10" r="1.5" /><path d="m6 17 4-4 3 3 2-2 3 3" /></svg>
+          <span>进入画廊</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <nav class="peach-cards" aria-label="内容入口">
+    <a class="peach-card" href="/games">
+      <span class="card-ic ic-games" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 3.8 5.2l-1.1 3.4a2.2 2.2 0 0 1-4.1.3L14.5 15h-5l-1.1 1.9a2.2 2.2 0 0 1-4.1-.3l-1.1-3.4A4 4 0 0 1 7 8Z" /><path d="M8 11v3m-1.5-1.5h3M15.5 11.5h.01M17.5 13.5h.01" /></svg>
+      </span>
+      <span class="card-body"><b>游戏</b><span>Steam 游玩档案</span></span>
+      <span class="card-more" aria-hidden="true">→</span>
+    </a>
+    <a class="peach-card" href="/gallery">
+      <span class="card-ic ic-gallery" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2" /><circle cx="9" cy="10" r="1.5" /><path d="m6 17 4-4 3 3 2-2 3 3" /></svg>
+      </span>
+      <span class="card-body"><b>画廊</b><span>浏览影像收藏</span></span>
+      <span class="card-more" aria-hidden="true">→</span>
+    </a>
+    <a class="peach-card" href="/archive">
+      <span class="card-ic ic-archive" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v17H7.5A2.5 2.5 0 0 1 5 17.5z" /><path d="M5 6h14M9 8h6M9 12h6" /></svg>
+      </span>
+      <span class="card-body"><b>归档</b><span>按时间回顾</span></span>
+      <span class="card-more" aria-hidden="true">→</span>
+    </a>
+  </nav>
+</section>

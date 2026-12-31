@@ -17,6 +17,7 @@ interface Props {
   publishedTime?: string
   modifiedTime?: string
   noindex?: boolean
+  preloadWelcomeImage?: boolean
   jsonLd?: Record<string, unknown> | Record<string, unknown>[]
 }
 
@@ -29,6 +30,7 @@ const {
   publishedTime,
   modifiedTime,
   noindex = false,
+  preloadWelcomeImage = false,
   jsonLd
 } = Astro.props
 
@@ -99,6 +101,7 @@ const isCurrent = (href: string) => href === '/'
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="preconnect" href={BLOG_MEDIA_ORIGIN} crossorigin="anonymous" />
     <link rel="dns-prefetch" href={BLOG_MEDIA_ORIGIN} />
+    {preloadWelcomeImage && <link rel="preload" as="image" href="/hero/girl-full-silhouette.webp" fetchpriority="high" />}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
     <link

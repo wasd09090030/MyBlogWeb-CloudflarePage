@@ -395,6 +395,21 @@ const main = async (): Promise<void> => {
     assert.ok(overflow <= 1, `component fixture overflows mobile viewport by ${overflow}px`)
     assert.deepEqual(componentErrors, [])
 
+    const welcomePage = await context.newPage()
+    const welcomeErrors = trackErrors(welcomePage)
+    await welcomePage.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' })
+    assert.equal(await welcomePage.locator('[data-home-welcome] h1').getAttribute('aria-label'), '你好，我是 WyrmKk')
+    assert.equal(await welcomePage.locator('.peach-card').count(), 3)
+    await welcomePage.locator('[data-random-article]').click()
+    await welcomePage.waitForURL(/\/article\//)
+    await welcomePage.close()
+    assert.deepEqual(welcomeErrors, [])
+
+    const filteredWelcomePage = await context.newPage()
+    await filteredWelcomePage.goto(`${baseUrl}/?category=study`, { waitUntil: 'domcontentloaded' })
+    assert.equal(await filteredWelcomePage.locator('[data-home-welcome]').isHidden(), true)
+    await filteredWelcomePage.close()
+
     const shellPage = await context.newPage()
     const shellErrors = trackErrors(shellPage)
     await shellPage.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' })

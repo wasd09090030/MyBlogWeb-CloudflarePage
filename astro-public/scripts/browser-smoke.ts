@@ -1,0 +1,410 @@
+import assert from 'node:assert/strict'
+import { spawn, type ChildProcess } from 'node:child_process'
+import { access, readFile, rm, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:net'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { chromium, type Browser, type Page } from 'playwright'
+
+import { renderArticleMarkdown } from '../src/lib/article-renderer.ts'
+
+const root = fileURLToPath(new URL('..', import.meta.url))
+const dist = join(root, 'dist')
+const fixturePath = join(dist, '__component-smoke.html')
+
+const fixtureMarkdown = `::star-rating{rating="3.5" maxStars="5" label="交互评分" readonly=false showScore}
+::
+
+::steps{current="1" status="process" showControls clickable}
+---
+steps:
+  - title: "第一步"
+    description: "第一段说明"
+  - title: "第二步"
+    description: "第二段说明"
+  - title: "第三步"
+    description: "第三段说明"
+---
+::
+
+::image-comparison{before="/icon/logo.webp" after="/icon/logo.webp" aspectRatio="16/9" beforeLabel="优化前" afterLabel="优化后"}
+::
+
+::type-writer{text="Typing works" speed="30" delay="10" cursor}
+::
+
+::github-card{repo="vuejs/core"}
+::
+
+::spoiler{label="剧情剧透" clickText="点击揭晓"}
+隐藏内容 **结局**
+::
+
+::collapse{title="折叠测试"}
+折叠正文
+::
+
+::tabs
+---
+labels: ["标签一", "标签二"]
+---
+#tab-0
+第一页
+#tab-1
+第二页
+::
+
+::code-playground{lang="javascript" title="计算" runnable}
+console.log(6 * 7)
+::
+
+::image-enhanced{src="/icon/logo.webp" caption="灯箱测试" zoomable}
+::
+
+::web-embed{url="https://www.bilibili.com/video/BV1woZjBaE9U" aspectRatio="16/9"}
+::`
+
+const githubFixture = {
+  full_name: 'vuejs/core',
+  html_url: 'https://github.com/vuejs/core',
+  description: 'Vue core repository',
+  stargazers_count: 1200,
+  forks_count: 340,
+  open_issues_count: 12,
+  language: 'TypeScript',
+  license: { spdx_id: 'MIT' },
+  updated_at: new Date().toISOString()
+}
+
+const galleryFixture = [
+  {
+    id: 1,
+    thumbnailUrl: '/icon/logo.webp',
+    heroUrl: '/icon/logo.webp',
+    lightboxUrl: '/icon/logo.webp',
+    createdAt: '2026-01-02T00:00:00Z',
+    tag: 'artwork'
+  },
+  {
+    id: 2,
+    thumbnailUrl: '/icon/logo.webp',
+    heroUrl: '/icon/logo.webp',
+    lightboxUrl: '/icon/logo.webp',
+    createdAt: '2026-01-01T00:00:00Z',
+    tag: 'artwork'
+  },
+  {
+    id: 3,
+    thumbnailUrl: '/icon/logo.webp',
+    heroUrl: '/icon/logo.webp',
+    lightboxUrl: '/icon/logo.webp',
+    createdAt: '2025-12-31T00:00:00Z',
+    tag: 'game'
+  }
+]
+
+const emptyHeroFixture = {
+  isConfigured: false,
+  sections: { fade: [], accordion: [], coverflow: [], preview: [] }
+}
+
+const steamOverviewFixture = {
+  status: 'ok',
+  syncedAt: new Date().toISOString(),
+  stale: false,
+  freshnessWindowMinutes: 1440,
+  profile: {
+    personaName: 'Review Tester',
+    avatarUrl: null,
+    profileUrl: 'https://steamcommunity.com/id/review-tester',
+    level: 12,
+    gameCount: 2,
+    totalMinutes: 120,
+    minutes2Weeks: 30,
+    achievementsUnlocked: 5,
+    achievementsTotal: 10
+  },
+  showcases: [
+    {
+      type: 'collector',
+      label: '收藏概览',
+      span: 12,
+      config: {},
+      empty: false,
+      total: 2,
+      data: {
+        gameCount: 2,
+        totalMinutes: 120,
+        averageMinutes: 60,
+        perfectCount: 0,
+        recent: []
+      }
+    }
+  ]
+}
+
+const findPort = (): Promise<number> => new Promise((resolve, reject) => {
+  const server = createServer()
+  server.once('error', reject)
+  server.listen(0, '127.0.0.1', () => {
+    const address = server.address()
+    const port = typeof address === 'object' && address ? address.port : 0
+    server.close(() => resolve(port))
+  })
+})
+
+const waitForServer = async (url: string): Promise<void> => {
+  let lastError: unknown
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    try {
+      const response = await fetch(url)
+      if (response.ok) return
+      lastError = new Error(`HTTP ${response.status}`)
+    } catch (error) {
+      lastError = error
+    }
+    await new Promise(resolve => setTimeout(resolve, 100))
+  }
+  throw lastError instanceof Error ? lastError : new Error('Preview server did not start')
+}
+
+const stopPreview = async (child: ChildProcess): Promise<void> => {
+  if (child.exitCode !== null) return
+  await new Promise<void>((resolve) => {
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL')
+      resolve()
+    }, 2000)
+    child.once('exit', () => {
+      clearTimeout(timer)
+      resolve()
+    })
+    child.kill('SIGTERM')
+  })
+}
+
+const readBuiltAssets = async (): Promise<{ styles: string[]; script: string }> => {
+  const samplePath = join(dist, 'article', '103-devflow-local-workflow-plugin.html')
+  const html = await readFile(samplePath, 'utf8')
+  const styles = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)]
+    .map(match => match[1])
+    .filter(href => href.startsWith('/_astro/'))
+  const script = html.match(/<script[^>]+type="module"[^>]+src="([^"]+\.js)"/)?.[1]
+  if (!script) throw new Error('Could not locate the built article enhancement script')
+  return { styles, script }
+}
+
+const createFixtureHtml = async (): Promise<string> => {
+  const rendered = await renderArticleMarkdown(fixtureMarkdown, { renderMermaid: false })
+  const assets = await readBuiltAssets()
+  const links = assets.styles.map(href => `<link rel="stylesheet" href="${href}">`).join('')
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Component smoke</title>${links}</head><body><main class="site-main"><article class="article-page"><div class="article-body"><div class="article-prose">${rendered.html}</div></div></article></main><script type="module" src="${assets.script}"></script></body></html>`
+}
+
+const installRoutes = async (context: Awaited<ReturnType<Browser['newContext']>>, port: number): Promise<void> => {
+  await context.route('**/*', async (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (url.hostname === '127.0.0.1' && url.port === String(port)) {
+      if (!url.pathname.startsWith('/api/')) return route.continue()
+      if (url.pathname === '/api/gallery') {
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(galleryFixture) })
+      }
+      if (url.pathname === '/api/gallery/hero') {
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(emptyHeroFixture) })
+      }
+      if (url.pathname === '/api/steam/overview') {
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(steamOverviewFixture) })
+      }
+      if (url.pathname.startsWith('/api/comments/article/')) {
+        return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
+      }
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
+    }
+
+    if (url.hostname === 'api.github.com') {
+      return route.fulfill({
+        status: 200,
+        headers: {
+          'content-type': 'application/json',
+          'access-control-allow-origin': '*'
+        },
+        body: JSON.stringify(githubFixture)
+      })
+    }
+
+    if (url.hostname === 'player.bilibili.com') {
+      return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>embed</title>' })
+    }
+
+    if (request.resourceType() === 'image') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>'
+      })
+    }
+    if (request.resourceType() === 'font') return route.fulfill({ status: 200, contentType: 'font/woff2', body: '' })
+    if (request.resourceType() === 'stylesheet') return route.fulfill({ status: 200, contentType: 'text/css', body: '' })
+    return route.fulfill({ status: 204, body: '' })
+  })
+}
+
+const trackErrors = (page: Page): string[] => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(`pageerror: ${error.message}`))
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(`console: ${message.text()}`)
+  })
+  return errors
+}
+
+const main = async (): Promise<void> => {
+  await access(join(dist, 'index.html')).catch(() => {
+    throw new Error('dist/index.html is missing; run `npm run build` before `npm run test:browser`')
+  })
+
+  const fixtureHtml = await createFixtureHtml()
+  await writeFile(fixturePath, fixtureHtml, 'utf8')
+
+  const port = await findPort()
+  const baseUrl = `http://127.0.0.1:${port}`
+  const preview = spawn(
+    process.execPath,
+    [join(root, 'node_modules', 'astro', 'bin', 'astro.mjs'), 'preview', '--host', '127.0.0.1', '--port', String(port), '--force'],
+    { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }
+  )
+  let previewError = ''
+  preview.stderr?.on('data', chunk => { previewError += String(chunk) })
+
+  let browser: Browser | undefined
+  try {
+    await waitForServer(baseUrl)
+    browser = await chromium.launch({ headless: true })
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+    await installRoutes(context, port)
+
+    const componentPage = await context.newPage()
+    const componentErrors = trackErrors(componentPage)
+    await componentPage.goto(`${baseUrl}/__component-smoke.html`, { waitUntil: 'domcontentloaded' })
+
+    const rating = componentPage.locator('[data-content-star-rating]')
+    assert.equal(await rating.getAttribute('data-rating'), '3.5')
+    await rating.locator('[data-star-input="1"]').focus()
+    await componentPage.keyboard.press('ArrowRight')
+    await componentPage.waitForFunction(() => document.querySelector('[data-content-star-rating]')?.getAttribute('data-rating') === '4')
+    assert.match((await rating.locator('[data-star-score]').textContent()) || '', /4\.0 \/ 5/)
+    await componentPage.keyboard.press('End')
+    await componentPage.waitForFunction(() => document.querySelector('[data-content-star-rating]')?.getAttribute('data-rating') === '5')
+
+    const steps = componentPage.locator('[data-content-steps]')
+    await steps.locator('[data-step-select="3"]').click()
+    assert.equal(await steps.getAttribute('data-current'), '3')
+    assert.equal(await steps.locator('[data-step-index="3"]').getAttribute('aria-current'), 'step')
+    assert.equal(await steps.locator('[data-steps-next]').isHidden(), true)
+    assert.equal(await steps.locator('[data-steps-complete]').isVisible(), true)
+    await steps.locator('[data-steps-prev]').click()
+    assert.equal(await steps.getAttribute('data-current'), '2')
+
+    const comparison = componentPage.locator('[data-content-image-comparison]')
+    const box = await comparison.boundingBox()
+    assert.ok(box)
+    await componentPage.mouse.click(box.x + box.width * 0.25, box.y + box.height / 2)
+    await componentPage.waitForFunction(() => {
+      const value = Number(document.querySelector<HTMLElement>('[data-content-image-comparison]')?.dataset.comparisonPosition)
+      return value >= 23 && value <= 27
+    })
+    const comparisonHandle = comparison.locator('[data-comparison-handle]')
+    await comparisonHandle.focus()
+    await componentPage.keyboard.press('End')
+    assert.equal(await comparison.getAttribute('data-comparison-position'), '100')
+    assert.equal(await comparisonHandle.getAttribute('aria-valuenow'), '100')
+    await componentPage.keyboard.press('Home')
+    assert.equal(await comparison.getAttribute('data-comparison-position'), '0')
+
+    await componentPage.waitForFunction(() => document.querySelector('[data-typewriter-text]')?.textContent === 'Typing works')
+    assert.equal(await componentPage.locator('[data-typewriter-cursor]').count(), 1)
+
+    await componentPage.waitForFunction(() => document.querySelector('.content-github-card__description')?.textContent?.includes('Vue core repository'))
+    assert.match((await componentPage.locator('[data-github-card-body]').textContent()) || '', /1\.2k/)
+    assert.match((await componentPage.locator('[data-github-card-body]').textContent()) || '', /TypeScript/)
+
+    const spoiler = componentPage.locator('[data-content-spoiler]')
+    assert.equal(await spoiler.getAttribute('open'), null)
+    await spoiler.locator('summary').click()
+    assert.equal(await spoiler.getAttribute('open'), '')
+    assert.equal(await spoiler.locator('[data-spoiler-hint]').textContent(), '点击隐藏')
+
+    const collapse = componentPage.locator('[data-content-collapse]')
+    await collapse.locator('summary').click()
+    assert.equal(await collapse.getAttribute('open'), '')
+
+    await componentPage.locator('[data-content-tab="1"]').click()
+    assert.equal(await componentPage.locator('[data-content-tab-panel="0"]').isHidden(), true)
+    assert.equal(await componentPage.locator('[data-content-tab-panel="1"]').isVisible(), true)
+
+    await componentPage.locator('[data-playground-run]').click()
+    await componentPage.waitForFunction(() => document.querySelector('[data-playground-output]')?.textContent?.includes('42'))
+
+    await componentPage.locator('[data-content-image][data-zoomable] img').click()
+    assert.equal(await componentPage.locator('dialog.content-lightbox').getAttribute('open'), '')
+    await componentPage.keyboard.press('Escape')
+    await componentPage.waitForFunction(() => !document.querySelector('dialog.content-lightbox')?.hasAttribute('open'))
+
+    assert.equal(await componentPage.locator('.content-embed iframe').count(), 1)
+    assert.match((await componentPage.locator('.content-embed iframe').getAttribute('src')) || '', /player\.bilibili\.com/)
+
+    await componentPage.setViewportSize({ width: 390, height: 844 })
+    const overflow = await componentPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    assert.ok(overflow <= 1, `component fixture overflows mobile viewport by ${overflow}px`)
+    assert.deepEqual(componentErrors, [])
+
+    const homePage = await context.newPage()
+    const homeErrors = trackErrors(homePage)
+    await homePage.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' })
+    await homePage.locator('[data-article-search]').fill('devflow')
+    assert.equal(await homePage.locator('[data-article-card]:visible').count(), 1)
+    assert.deepEqual(homeErrors, [])
+
+    const articlePage = await context.newPage()
+    const articleErrors = trackErrors(articlePage)
+    await articlePage.goto(`${baseUrl}/article/103-devflow-local-workflow-plugin`, { waitUntil: 'domcontentloaded' })
+    assert.ok(await articlePage.locator('.mermaid-diagram svg').count() >= 1)
+    await articlePage.waitForFunction(() => document.querySelector('[data-comments-status]')?.textContent === '还没有评论')
+    assert.deepEqual(articleErrors, [])
+
+    const galleryPage = await context.newPage()
+    const galleryErrors = trackErrors(galleryPage)
+    await galleryPage.goto(`${baseUrl}/gallery`, { waitUntil: 'domcontentloaded' })
+    await galleryPage.waitForFunction(() => (document.querySelector('[data-gallery-status]')?.textContent || '').includes('2 张图片'))
+    await galleryPage.locator('[data-gallery-tab="game"]').click()
+    await galleryPage.waitForFunction(() => (document.querySelector('[data-gallery-status]')?.textContent || '').includes('1 张图片'))
+    assert.deepEqual(galleryErrors, [])
+
+    const gamesPage = await context.newPage()
+    const gamesErrors = trackErrors(gamesPage)
+    await gamesPage.goto(`${baseUrl}/games`, { waitUntil: 'domcontentloaded' })
+    await gamesPage.waitForFunction(() => !document.querySelector('[data-steam-content]')?.hasAttribute('hidden'))
+    assert.equal(await gamesPage.locator('.steam-rail').count(), 1)
+    assert.deepEqual(gamesErrors, [])
+
+    console.log(JSON.stringify({
+      ok: true,
+      checks: [
+        'star-rating', 'steps', 'image-comparison', 'typewriter', 'github-card', 'spoiler',
+        'collapse', 'tabs', 'code-playground', 'image-lightbox', 'web-embed', 'mobile-overflow',
+        'home-search', 'article-mermaid-comments', 'gallery', 'games'
+      ]
+    }, null, 2))
+  } catch (error) {
+    if (previewError.trim()) console.error(previewError.trim())
+    throw error
+  } finally {
+    await browser?.close()
+    await stopPreview(preview)
+    await rm(fixturePath, { force: true })
+  }
+}
+
+await main()

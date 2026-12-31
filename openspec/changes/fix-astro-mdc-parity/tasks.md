@@ -7,10 +7,10 @@
 
 ## 模块 2：原生交互与浏览器验证
 
-- [ ] 2.1 先增加可复跑的 Playwright 浏览器烟测脚本和代表性测试页面/断言，覆盖 StarRating、Steps、ImageComparison、TypeWriter、GitHub Card、Spoiler、图片灯箱和 Web Embed；运行命令确认当前实现失败。
-- [ ] 2.2 在 `article-enhancements.ts` 实现并幂等初始化 StarRating、Steps、ImageComparison、TypeWriter、GitHub Card 与现有 Tabs/灯箱/CodePlayground/WebEmbed 行为，保持无 JavaScript 回退和键盘可访问性。
-- [ ] 2.3 更新 `package.json` 增加可执行的浏览器验证命令并同步 `astro-public/README.md` 的验证说明；验证测试桩和网络失败都不会被伪装成通过。
-- [ ] 2.4 运行 `npm test`、`npm run check`、`npm run build` 和新增浏览器烟测，修复发现的问题；模块验证通过后提交一次中文 Conventional Commit。
+- [x] 2.1 先增加可复跑的 Playwright 浏览器烟测脚本和代表性测试页面/断言，覆盖 StarRating、Steps、ImageComparison、TypeWriter、GitHub Card、Spoiler、图片灯箱和 Web Embed；运行命令确认当前实现失败。
+- [x] 2.2 在 `article-enhancements.ts` 实现并幂等初始化 StarRating、Steps、ImageComparison、TypeWriter、GitHub Card 与现有 Tabs/灯箱/CodePlayground/WebEmbed 行为，保持无 JavaScript 回退和键盘可访问性。
+- [x] 2.3 更新 `package.json` 增加可执行的浏览器验证命令并同步 `astro-public/README.md` 的验证说明；验证测试桩和网络失败都不会被伪装成通过。
+- [x] 2.4 运行 `npm test`、`npm run check`、`npm run build` 和新增浏览器烟测，修复发现的问题；模块验证通过后提交一次中文 Conventional Commit。
 
 ## 模块 3：检查门禁与迁移配置
 

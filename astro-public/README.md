@@ -46,6 +46,8 @@ npm test
 npm run check
 npm run audit:content
 npm run build
+npm run test:browser
+npm run verify
 npm run preview
 ```
 
@@ -69,8 +71,9 @@ Node.js 要求为 `>=22.23.4`。
 
 ## 验证基线
 
-- `npm test`：26 项通过（渲染、数据归一化、格式化、路由与配置）
+- `npm test`：35 项通过（组件渲染、数据归一化、格式化、路由与配置）
 - `npm run check`：TypeScript 通过
 - `npm run build`：85 个静态页面通过
 - `npm run audit:content`：76 篇文章、0 未知组件、0 活跃 HTML 问题
-- Playwright：桌面/移动端关键交互与生产 API 只读联调通过，控制台 0 错误
+- `npm run test:browser`：在已构建的 `dist/` 上启动本地预览，用确定性 API 替身检查组件交互、首页、文章、画廊、游戏页和移动端溢出；控制台错误或断言失败会返回非零退出码
+- `npm run verify`：串行执行单元测试、类型检查、构建和浏览器烟测

@@ -99,6 +99,7 @@ const getEmbedUrl = (rawUrl: string): string | null => {
 
 const initEmbeds = () => {
   document.querySelectorAll<HTMLElement>('[data-content-embed]').forEach((container) => {
+    if (container.querySelector('iframe') || container.dataset.enhanced === 'true') return
     const url = container.dataset.url || ''
     const embedUrl = getEmbedUrl(url)
     if (!embedUrl) return
@@ -117,6 +118,7 @@ const initEmbeds = () => {
       container.replaceChildren(iframe)
     })
     container.append(button)
+    container.dataset.enhanced = 'true'
   })
 }
 
@@ -204,8 +206,315 @@ const initCodePlaygrounds = () => {
   })
 }
 
+const initStarRatings = () => {
+  document.querySelectorAll<HTMLElement>('[data-content-star-rating]').forEach((root) => {
+    if (root.dataset.enhanced === 'true') return
+    root.dataset.enhanced = 'true'
+    if (root.dataset.readonly !== 'false') return
+
+    const maxStars = Math.max(1, Number(root.dataset.maxStars) || 5)
+    const stars = [...root.querySelectorAll<HTMLElement>('[data-star-fill]')]
+    const inputs = [...root.querySelectorAll<HTMLButtonElement>('[data-star-input]')]
+    const score = root.querySelector<HTMLElement>('[data-star-score]')
+    const label = root.querySelector<HTMLElement>('.content-star-rating__label')?.textContent?.replace(/:$/, '') || ''
+    let rating = Number(root.dataset.rating) || 0
+
+    const update = (value: number, notify = true) => {
+      rating = Math.round(Math.min(maxStars, Math.max(0, value)) * 2) / 2
+      root.dataset.rating = String(rating)
+      stars.forEach((star, index) => {
+        const diff = rating - index
+        star.dataset.starFill = String(diff >= 1 ? 100 : diff >= 0.5 ? 50 : 0)
+      })
+      inputs.forEach((input, index) => {
+        input.setAttribute('aria-checked', String(Math.round(rating) === index + 1))
+      })
+      if (score) score.textContent = `${rating.toFixed(1)} / ${maxStars}`
+      root.setAttribute('aria-label', `${label ? `${label}: ` : ''}${rating.toFixed(1)} / ${maxStars}`)
+      if (notify) {
+        root.dispatchEvent(new CustomEvent('content-star-change', { detail: { rating } }))
+      }
+    }
+
+    inputs.forEach((input, index) => {
+      input.addEventListener('click', (event) => {
+        const rect = input.getBoundingClientRect()
+        const pointerHalf = event.detail > 0 && rect.width > 0 && event.clientX - rect.left < rect.width / 2
+        update(index + 1 - (pointerHalf ? 0.5 : 0))
+      })
+    })
+
+    root.addEventListener('keydown', (event) => {
+      if (!(event.target instanceof HTMLButtonElement) || !inputs.includes(event.target)) return
+      let next = rating
+      if (event.key === 'ArrowRight' || event.key === 'ArrowUp') next += 0.5
+      else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') next -= 0.5
+      else if (event.key === 'Home') next = 0
+      else if (event.key === 'End') next = maxStars
+      else return
+      event.preventDefault()
+      update(next)
+    })
+
+    update(rating, false)
+  })
+}
+
+const initSteps = () => {
+  document.querySelectorAll<HTMLElement>('[data-content-steps]').forEach((root) => {
+    if (root.dataset.enhanced === 'true') return
+    root.dataset.enhanced = 'true'
+
+    const total = Math.max(0, Number(root.dataset.total) || 0)
+    if (total === 0) return
+    const status = root.dataset.status || 'process'
+    const items = [...root.querySelectorAll<HTMLElement>('[data-step-index]')]
+    const prev = root.querySelector<HTMLButtonElement>('[data-steps-prev]')
+    const next = root.querySelector<HTMLButtonElement>('[data-steps-next]')
+    const complete = root.querySelector<HTMLButtonElement>('[data-steps-complete]')
+    let current = Math.min(total, Math.max(1, Number(root.dataset.current) || 1))
+
+    const update = (value: number, notify = true) => {
+      current = Math.min(total, Math.max(1, Math.round(value)))
+      root.dataset.current = String(current)
+      items.forEach((item, index) => {
+        const step = index + 1
+        item.classList.remove(
+          'content-steps__item--process',
+          'content-steps__item--finish',
+          'content-steps__item--error',
+          'content-steps__item--wait'
+        )
+        const state = step === current ? status : step < current ? 'finish' : 'wait'
+        item.classList.add(`content-steps__item--${state}`)
+        if (step === current) item.setAttribute('aria-current', 'step')
+        else item.removeAttribute('aria-current')
+      })
+      if (prev) prev.disabled = current <= 1
+      if (next) next.hidden = current >= total
+      if (complete) complete.hidden = current < total
+      if (notify) {
+        root.dispatchEvent(new CustomEvent('content-steps-change', { detail: { current } }))
+      }
+    }
+
+    root.addEventListener('click', (event) => {
+      const target = event.target instanceof Element
+        ? event.target.closest<HTMLElement>('[data-step-select]')
+        : null
+      if (!target || !root.contains(target)) return
+      update(Number(target.dataset.stepSelect))
+    })
+    prev?.addEventListener('click', () => update(current - 1))
+    next?.addEventListener('click', () => update(current + 1))
+    complete?.addEventListener('click', () => {
+      root.dataset.completed = 'true'
+      root.classList.add('is-complete')
+      root.dispatchEvent(new CustomEvent('content-steps-complete', { detail: { current } }))
+    })
+    update(current, false)
+  })
+}
+
+const initImageComparisons = () => {
+  document.querySelectorAll<HTMLElement>('[data-content-image-comparison]').forEach((root) => {
+    if (root.dataset.enhanced === 'true') return
+    root.dataset.enhanced = 'true'
+    const handle = root.querySelector<HTMLElement>('[data-comparison-handle]')
+    if (!handle) return
+
+    let position = 50
+    let dragging = false
+    const update = (value: number, notify = true) => {
+      position = Math.min(100, Math.max(0, Math.round(value)))
+      root.dataset.comparisonPosition = String(position)
+      root.style.setProperty('--comparison-position', `${position}%`)
+      handle.setAttribute('aria-valuenow', String(position))
+      handle.setAttribute('aria-valuetext', `${position}%`)
+      if (notify) {
+        root.dispatchEvent(new CustomEvent('content-comparison-change', { detail: { position } }))
+      }
+    }
+    const updateFromPointer = (clientX: number) => {
+      const rect = root.getBoundingClientRect()
+      if (rect.width <= 0) return
+      update(((clientX - rect.left) / rect.width) * 100)
+    }
+
+    root.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return
+      dragging = true
+      root.setPointerCapture?.(event.pointerId)
+      updateFromPointer(event.clientX)
+      event.preventDefault()
+    })
+    root.addEventListener('pointermove', (event) => {
+      if (dragging) updateFromPointer(event.clientX)
+    })
+    const finishDrag = (event: PointerEvent) => {
+      if (!dragging) return
+      dragging = false
+      updateFromPointer(event.clientX)
+      if (root.hasPointerCapture?.(event.pointerId)) root.releasePointerCapture(event.pointerId)
+    }
+    root.addEventListener('pointerup', finishDrag)
+    root.addEventListener('pointercancel', finishDrag)
+
+    handle.addEventListener('keydown', (event) => {
+      const step = event.shiftKey ? 10 : 1
+      let next = position
+      if (event.key === 'ArrowLeft') next -= step
+      else if (event.key === 'ArrowRight') next += step
+      else if (event.key === 'Home') next = 0
+      else if (event.key === 'End') next = 100
+      else return
+      event.preventDefault()
+      update(next)
+    })
+
+    update(50, false)
+  })
+}
+
+const initTypewriters = () => {
+  document.querySelectorAll<HTMLElement>('[data-content-typewriter]').forEach((root) => {
+    if (root.dataset.enhanced === 'true') return
+    root.dataset.enhanced = 'true'
+    const target = root.querySelector<HTMLElement>('[data-typewriter-text]')
+    if (!target) return
+    const fullText = target.textContent || ''
+    if (!fullText) return
+    const speed = Math.max(10, Number(root.dataset.speed) || 60)
+    const delay = Math.max(0, Number(root.dataset.delay) || 0)
+    const loop = root.dataset.loop === 'true'
+    let index = 0
+    let timer = 0
+
+    const typeNext = () => {
+      if (index >= fullText.length) {
+        if (loop) {
+          timer = window.setTimeout(() => {
+            index = 0
+            target.textContent = ''
+            typeNext()
+          }, 1200)
+        }
+        return
+      }
+      index += 1
+      target.textContent = fullText.slice(0, index)
+      timer = window.setTimeout(typeNext, speed)
+    }
+
+    timer = window.setTimeout(() => {
+      index = 0
+      target.textContent = ''
+      typeNext()
+    }, delay)
+
+    root.addEventListener('content-typewriter-stop', () => window.clearTimeout(timer))
+  })
+}
+
+const formatGitHubNumber = (value: number): string => {
+  if (value >= 1000) return `${(value / 1000).toFixed(1).replace(/\.0$/, '')}k`
+  return String(value)
+}
+
+const formatGitHubDate = (value: string | null | undefined): string => {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const days = Math.ceil(Math.abs(Date.now() - date.getTime()) / 86_400_000)
+  if (days === 0) return '今天'
+  if (days === 1) return '昨天'
+  if (days < 30) return `${days} 天前`
+  if (days < 365) return `${Math.floor(days / 30)} 个月前`
+  return `${Math.floor(days / 365)} 年前`
+}
+
+const initGithubCards = () => {
+  document.querySelectorAll<HTMLElement>('[data-content-github-card]').forEach((root) => {
+    if (root.dataset.enhanced === 'true') return
+    root.dataset.enhanced = 'true'
+    const repo = root.dataset.repo
+    const apiUrl = root.dataset.api
+    const body = root.querySelector<HTMLElement>('[data-github-card-body]')
+    if (!repo || !apiUrl || !body) return
+
+    fetch(apiUrl, { headers: { Accept: 'application/vnd.github+json' } })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`GitHub API ${response.status}`)
+        return await response.json() as {
+          description?: string | null
+          stargazers_count?: number
+          forks_count?: number
+          open_issues_count?: number
+          language?: string | null
+          license?: { spdx_id?: string | null } | null
+          updated_at?: string | null
+        }
+      })
+      .then((data) => {
+        const nodes: HTMLElement[] = []
+        const description = document.createElement('p')
+        description.className = 'content-github-card__description'
+        description.textContent = data.description || '暂无仓库描述'
+        nodes.push(description)
+
+        const stats = document.createElement('div')
+        stats.className = 'content-github-card__stats'
+        stats.append(
+          document.createTextNode(`★ ${formatGitHubNumber(Number(data.stargazers_count) || 0)}`),
+          document.createTextNode(`Fork ${formatGitHubNumber(Number(data.forks_count) || 0)}`),
+          document.createTextNode(`Issue ${formatGitHubNumber(Number(data.open_issues_count) || 0)}`)
+        )
+        nodes.push(stats)
+
+        const meta = document.createElement('div')
+        meta.className = 'content-github-card__meta'
+        if (data.language) meta.append(document.createTextNode(data.language))
+        if (data.license?.spdx_id) meta.append(document.createTextNode(data.license.spdx_id))
+        const updated = formatGitHubDate(data.updated_at)
+        if (updated) meta.append(document.createTextNode(`更新于 ${updated}`))
+        if (meta.childNodes.length > 0) nodes.push(meta)
+        body.replaceChildren(...nodes)
+      })
+      .catch(() => {
+        const error = document.createElement('p')
+        error.className = 'content-github-card__error'
+        error.textContent = '仓库信息暂时无法加载，仍可点击上方链接访问。'
+        body.replaceChildren(error)
+      })
+  })
+}
+
+const initSpoilers = () => {
+  document.querySelectorAll<HTMLDetailsElement>('[data-content-spoiler]').forEach((root) => {
+    if (root.dataset.enhanced === 'true') return
+    root.dataset.enhanced = 'true'
+    const hint = root.querySelector<HTMLElement>('[data-spoiler-hint]')
+    const clickText = root.dataset.clickText || '点击展示剧透内容'
+    const sync = () => {
+      if (hint) hint.textContent = root.open ? '点击隐藏' : clickText
+    }
+    root.addEventListener('toggle', sync)
+    root.querySelector('summary')?.addEventListener('click', () => {
+      const nextOpen = !root.open
+      if (hint) hint.textContent = nextOpen ? '点击隐藏' : clickText
+    })
+    sync()
+  })
+}
+
 const init = () => {
   document.querySelectorAll<HTMLElement>('[data-content-tabs]').forEach(initTabs)
+  initStarRatings()
+  initSteps()
+  initImageComparisons()
+  initTypewriters()
+  initGithubCards()
+  initSpoilers()
   initImageLightbox()
   initEmbeds()
   initCodePlaygrounds()

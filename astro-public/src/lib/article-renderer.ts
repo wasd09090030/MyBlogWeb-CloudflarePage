@@ -464,10 +464,10 @@ const renderStarRating: ComponentRenderer = (node) => {
     const starNumber = index + 1
     const diff = rating - (starNumber - 1)
     const fill = diff >= 1 ? 100 : diff >= 0.5 ? 50 : 0
-    const visual = `<span class="content-star-rating__star" data-star-fill="${fill}" aria-hidden="true"><span class="content-star-rating__star-empty">★</span><span class="content-star-rating__star-fill">★</span></span>`
-    if (readonly) return visual
+    const visual = `<span class="content-star-rating__visual" aria-hidden="true"><span class="content-star-rating__star-empty">★</span><span class="content-star-rating__star-fill">★</span></span>`
+    if (readonly) return `<span class="content-star-rating__star" data-star-fill="${fill}">${visual}</span>`
     const checked = Math.round(rating) === starNumber
-    return `<button type="button" class="content-star-rating__star content-star-rating__star--input" data-star-input="${starNumber}" role="radio" aria-checked="${checked}" aria-label="设置评分为 ${starNumber} 星">${visual}</button>`
+    return `<button type="button" class="content-star-rating__star content-star-rating__star--input" data-star-fill="${fill}" data-star-input="${starNumber}" role="radio" aria-checked="${checked}" aria-label="设置评分为 ${starNumber} 星">${visual}</button>`
   }).join('')
   const scoreHtml = showScore ? `<span class="content-star-rating__score" data-star-score>${rating.toFixed(1)} / ${maxStars}</span>` : ''
   const ariaLabel = `${label ? `${label}: ` : ''}${rating.toFixed(1)} / ${maxStars}`

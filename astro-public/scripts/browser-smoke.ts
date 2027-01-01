@@ -109,6 +109,8 @@ const emptyHeroFixture = {
   sections: { fade: [], accordion: [], coverflow: [], preview: [] }
 }
 
+let commentListRequests = 0
+
 const steamOverviewFixture = {
   status: 'ok',
   syncedAt: new Date().toISOString(),
@@ -217,9 +219,12 @@ const readBuiltAssets = async (): Promise<{ styles: string[]; scripts: string[] 
 const findInteractiveArticleRoute = async (): Promise<string> => {
   const samples = await readArticleSamples()
   const sample = samples.find(article => (
-    article.html.includes('class="mermaid-diagram') && article.html.includes('data-comments-status')
+    article.html.includes('class="mermaid-diagram')
+    && article.html.includes('data-comments-status')
+    && article.html.includes('article-header__summary')
+    && (article.html.match(/class="article-toc__item/g) || []).length >= 2
   ))
-  if (!sample) throw new Error('No built article contains both Mermaid output and the comments mount')
+  if (!sample) throw new Error('No built article contains Mermaid output, a summary, a TOC, and the comments mount')
   return `/article/${encodeURIComponent(sample.file.replace(/\.html$/, ''))}`
 }
 
@@ -247,7 +252,30 @@ const installRoutes = async (context: Awaited<ReturnType<Browser['newContext']>>
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(steamOverviewFixture) })
       }
       if (url.pathname.startsWith('/api/comments/article/')) {
-        return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
+        commentListRequests += 1
+        await new Promise(resolve => setTimeout(resolve, 350))
+        const comments = commentListRequests === 1
+          ? []
+          : [{
+              id: 1,
+              content: '一条用于验证点赞失败恢复的评论',
+              author: '测试访客',
+              website: null,
+              parentId: null,
+              likes: 2,
+              createdAt: '2026-01-02T03:04:00.000Z'
+            }]
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(comments) })
+      }
+      if (url.pathname === '/api/comments/1/like') {
+        return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"like failed"}' })
+      }
+      if (url.pathname === '/api/comments' && request.method() === 'POST') {
+        const payload = request.postDataJSON() as { content?: string } | null
+        if ((payload?.content || '').includes('触发失败')) {
+          return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"提交服务暂时不可用"}' })
+        }
+        return route.fulfill({ status: 201, contentType: 'application/json', body: '{"id":2}' })
       }
       return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
     }
@@ -508,12 +536,94 @@ const main = async (): Promise<void> => {
     await mobileHomePage.close()
     assert.deepEqual(mobileHomeErrors, [])
 
+    commentListRequests = 0
     const articlePage = await context.newPage()
     const articleErrors = trackErrors(articlePage)
     await articlePage.goto(`${baseUrl}${interactiveArticleRoute}`, { waitUntil: 'domcontentloaded' })
     assert.ok(await articlePage.locator('.mermaid-diagram svg').count() >= 1)
+
+    const summary = articlePage.locator('[data-ai-summary]')
+    assert.equal(await summary.count(), 1)
+    const summaryText = (await summary.textContent())?.trim() || ''
+    assert.ok(summaryText.length > 20, 'AI summary must be rendered in full immediately')
+    assert.equal(await summary.getAttribute('data-typewriter'), null)
+
+    const coverFrame = articlePage.locator('[data-article-cover][data-image-frame]')
+    assert.equal(await coverFrame.count(), 1)
+    const coverRatio = await coverFrame.evaluate((element) => {
+      const rect = element.getBoundingClientRect()
+      return rect.width / rect.height
+    })
+    assert.ok(Math.abs(coverRatio - 16 / 9) < 0.08, `article cover ratio is ${coverRatio}`)
+    await articlePage.waitForFunction(() => {
+      const state = document.querySelector('[data-article-cover]')?.getAttribute('data-image-state')
+      return state === 'loaded' || state === 'error'
+    })
+
+    assert.equal(await articlePage.locator('[data-comments-skeleton]').isVisible(), true)
     await articlePage.waitForFunction(() => document.querySelector('[data-comments-status]')?.textContent === '还没有评论')
-    assert.deepEqual(articleErrors, [])
+
+    const tocToggle = articlePage.locator('[data-toc-toggle]')
+    assert.equal(await tocToggle.getAttribute('aria-expanded'), 'true')
+    await tocToggle.click()
+    assert.equal(await tocToggle.getAttribute('aria-expanded'), 'false')
+    await tocToggle.click()
+    assert.equal(await tocToggle.getAttribute('aria-expanded'), 'true')
+
+    const tocLinks = articlePage.locator('.article-toc__link')
+    assert.ok(await tocLinks.count() >= 2)
+    const targetId = await tocLinks.nth(1).getAttribute('href')
+    assert.ok(targetId?.startsWith('#'))
+    await tocLinks.nth(1).click()
+    await articlePage.waitForFunction(id => document.querySelector(`.article-toc__link[aria-current="location"]`)?.getAttribute('href') === `#${id}`, targetId!.slice(1))
+    await articlePage.waitForFunction(id => document.getElementById(id)?.classList.contains('is-heading-highlighted'), targetId!.slice(1))
+    await articlePage.waitForFunction(() => Number.parseInt(document.querySelector('[data-reading-progress-value]')?.textContent || '0', 10) > 0)
+    assert.match(await articlePage.locator('[data-reading-progress-value]').textContent() || '', /^[1-9]\d?%$/)
+
+    const related = articlePage.locator('[data-related-articles]')
+    assert.ok(await related.locator('[data-related-article]').count() >= 1)
+    assert.ok(await related.locator('[data-related-article]').count() <= 3)
+    assert.equal(await related.locator(`a[href="${interactiveArticleRoute}"]`).count(), 0)
+
+    const content = articlePage.locator('[name="content"]')
+    await content.fill('这是一条评论')
+    assert.equal((await articlePage.locator('[data-comment-char-count]').textContent())?.trim(), '6 / 1000')
+    await articlePage.locator('[name="author"]').fill('测试员')
+    await content.fill('触发失败')
+    await articlePage.locator('[data-comment-submit]').click()
+    await articlePage.waitForFunction(() => (document.querySelector('[data-comment-message]')?.textContent || '').includes('提交服务暂时不可用'))
+    assert.equal(await articlePage.locator('[data-comment-submit]').isEnabled(), true)
+
+    await content.fill('提交成功')
+    await articlePage.locator('[data-comment-submit]').click()
+    await articlePage.waitForFunction(() => (document.querySelector('[data-comment-message]')?.textContent || '').includes('评论已提交'))
+
+    const refreshButton = articlePage.locator('[data-comments-refresh]')
+    const requestsBeforeRefresh = commentListRequests
+    await refreshButton.click()
+    assert.equal(await articlePage.locator('[data-comments-skeleton]').isVisible(), true)
+    await articlePage.waitForFunction(() => (document.querySelector('[data-comments-status]')?.textContent || '').includes('1 条评论'))
+    assert.ok(commentListRequests > requestsBeforeRefresh)
+
+    const likeButton = articlePage.locator('[data-comment-like]')
+    assert.equal((await likeButton.textContent())?.trim(), '赞 2')
+    await likeButton.click()
+    await articlePage.waitForFunction(() => {
+      const button = document.querySelector<HTMLButtonElement>('[data-comment-like]')
+      return button && !button.disabled && button.textContent?.trim() === '赞 2'
+    })
+    assert.equal(await articlePage.locator('[data-comments-like-status]').textContent(), '点赞失败，请稍后重试')
+
+    const backPage = await context.newPage()
+    await backPage.goto(`${baseUrl}${interactiveArticleRoute}`, { waitUntil: 'domcontentloaded' })
+    await backPage.locator('[data-article-back]').click()
+    await backPage.waitForURL(url => new URL(url).pathname === '/')
+    await backPage.close()
+
+    assert.deepEqual(
+      articleErrors.filter(error => !error.includes('status of 500 (Internal Server Error)')),
+      []
+    )
 
     const galleryPage = await context.newPage()
     const galleryErrors = trackErrors(galleryPage)

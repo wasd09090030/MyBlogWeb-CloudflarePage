@@ -11,6 +11,7 @@ import {
   getCategoryLabel,
   toStructuredDate
 } from '../../lib/article-display.ts'
+import { selectRelatedArticles } from '../../lib/article-related.ts'
 import { renderArticleMarkdown } from '../../lib/article-renderer.ts'
 import { buildArticlePath, formatArticleDate } from '../../lib/article-routes.ts'
 
@@ -28,6 +29,12 @@ interface Props {
 
 const { entry } = Astro.props
 const article = entry.data
+const allArticles = await getCollection('articles')
+const relatedEntries = selectRelatedArticles(
+  article,
+  allArticles.map(item => item.data),
+  3
+)
 const path = buildArticlePath(article)
 const rendered = await renderArticleMarkdown(article.contentMarkdown)
 if (rendered.warnings.length > 0) {
@@ -69,6 +76,13 @@ const jsonLd = {
   jsonLd={jsonLd}
 >
   <article class="article-page">
+    <div class="article-toolbar">
+      <button class="article-back" type="button" data-article-back>
+        <span aria-hidden="true">←</span>
+        返回
+      </button>
+    </div>
+
     <header class="article-header">
       <p class="article-header__eyebrow">Article · {article.id}</p>
       <h1>{article.title}</h1>
@@ -77,11 +91,23 @@ const jsonLd = {
         {date && <time datetime={date}>更新于 {date}</time>}
         {article.tags.slice(0, 5).map(tag => <span class="tag-chip">#{tag}</span>)}
       </div>
-      {article.aiSummary && <p class="article-header__summary">{article.aiSummary}</p>}
+      {article.aiSummary && (
+        <div class="article-summary-card">
+          <span class="article-summary-card__label">
+            <span aria-hidden="true">✦</span>
+            AI 摘要
+          </span>
+          <p class="article-header__summary" data-ai-summary>{article.aiSummary}</p>
+        </div>
+      )}
     </header>
 
     {coverUrl && (
-      <figure class="article-cover">
+      <figure class="article-cover" data-article-cover data-image-frame>
+        <span class="article-cover__placeholder" aria-hidden="true">
+          <i></i>
+          <span>封面加载中</span>
+        </span>
         <img src={coverUrl} alt={article.title} decoding="async" fetchpriority="high" />
       </figure>
     )}
@@ -93,10 +119,47 @@ const jsonLd = {
       {hasToc && <ArticleToc headings={rendered.headings} />}
     </div>
 
+    {relatedEntries.length > 0 && (
+      <section class="related-articles" data-related-articles aria-labelledby="related-articles-title">
+        <div class="related-articles__heading">
+          <p class="related-articles__eyebrow">Keep reading</p>
+          <h2 id="related-articles-title">相关推荐</h2>
+        </div>
+        <div class="related-articles__grid">
+          {relatedEntries.map((related) => {
+            const relatedHref = buildArticlePath(related)
+            const relatedCover = getArticleCoverUrl(related, BLOG_MEDIA_ORIGIN)
+            const relatedDate = formatArticleDate(related.updatedAt || related.createdAt)
+            return (
+              <article class="related-article" data-related-article>
+                <a class="related-article__link" href={relatedHref}>
+                  {relatedCover ? (
+                    <span class="related-article__media" data-image-frame>
+                      <img src={relatedCover} alt="" loading="lazy" decoding="async" />
+                    </span>
+                  ) : (
+                    <span class="related-article__media related-article__media--empty" aria-hidden="true">No cover</span>
+                  )}
+                  <span class="related-article__content">
+                    <span class="related-article__meta">
+                      {getCategoryLabel(related.category)}
+                      {relatedDate && <time datetime={relatedDate}>{relatedDate}</time>}
+                    </span>
+                    <strong>{related.title}</strong>
+                  </span>
+                </a>
+              </article>
+            )
+          })}
+        </div>
+      </section>
+    )}
+
     <ArticleComments articleId={article.id} apiBase={PUBLIC_BLOG_API_BASE} />
   </article>
 </BaseLayout>
 
 <script>
   import '../../scripts/article-enhancements.ts'
+  import '../../scripts/article-reading.ts'
 </script>

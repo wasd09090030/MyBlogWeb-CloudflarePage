@@ -13,7 +13,13 @@ const { articleId, apiBase } = Astro.props
       <p class="article-comments__eyebrow">Discussion</p>
       <h2>评论</h2>
     </div>
-    <p class="article-comments__status" data-comments-status>正在加载评论…</p>
+    <div class="article-comments__head-actions">
+      <p class="article-comments__status" data-comments-status role="status" aria-live="polite">正在加载评论…</p>
+      <button class="article-comments__refresh" type="button" data-comments-refresh aria-label="刷新评论">
+        <span aria-hidden="true">↻</span>
+        刷新
+      </button>
+    </div>
   </div>
 
   <form class="comment-form" data-comment-form>
@@ -36,13 +42,31 @@ const { articleId, apiBase } = Astro.props
       <textarea name="content" rows="5" maxlength="1000" required></textarea>
     </label>
     <div class="comment-form__actions">
-      <p class="comment-form__message" data-comment-message role="status"></p>
+      <div class="comment-form__feedback">
+        <span class="comment-form__count" data-comment-char-count>0 / 1000</span>
+        <p class="comment-form__message" data-comment-message role="status" aria-live="polite"></p>
+      </div>
       <button type="submit" disabled data-comment-submit>提交评论</button>
     </div>
     <noscript><p class="comment-form__message">启用 JavaScript 后才能提交评论。</p></noscript>
   </form>
 
-  <div class="comment-list" data-comment-list></div>
+  <p class="comment-like-status" data-comments-like-status role="status" aria-live="polite"></p>
+
+  <div class="comment-skeleton-list" data-comments-skeleton aria-busy="true" aria-label="正在加载评论">
+    {[1, 2, 3].map(() => (
+      <div class="comment-skeleton-item" aria-hidden="true">
+        <span class="comment-skeleton-avatar"></span>
+        <span class="comment-skeleton-content">
+          <i class="comment-skeleton-line comment-skeleton-line--short"></i>
+          <i class="comment-skeleton-line"></i>
+          <i class="comment-skeleton-line comment-skeleton-line--medium"></i>
+        </span>
+      </div>
+    ))}
+  </div>
+
+  <div class="comment-list" data-comment-list hidden></div>
 </section>
 
 <script>
@@ -52,10 +76,15 @@ const { articleId, apiBase } = Astro.props
     const articleId = Number(root.dataset.articleId)
     const base = (root.dataset.apiBase || '').replace(/\/$/, '')
     const status = root.querySelector<HTMLElement>('[data-comments-status]')
+    const refresh = root.querySelector<HTMLButtonElement>('[data-comments-refresh]')
+    const skeleton = root.querySelector<HTMLElement>('[data-comments-skeleton]')
     const list = root.querySelector<HTMLElement>('[data-comment-list]')
+    const likeStatus = root.querySelector<HTMLElement>('[data-comments-like-status]')
     const form = root.querySelector<HTMLFormElement>('[data-comment-form]')
     const submit = root.querySelector<HTMLButtonElement>('[data-comment-submit]')
     const message = root.querySelector<HTMLElement>('[data-comment-message]')
+    const content = form?.querySelector<HTMLTextAreaElement>('[name="content"]') || null
+    const charCount = root.querySelector<HTMLElement>('[data-comment-char-count]')
 
     type Comment = {
       id: number
@@ -66,6 +95,8 @@ const { articleId, apiBase } = Astro.props
       likes: number
       createdAt: string
     }
+
+    let loading = false
 
     const api = (path: string, init?: RequestInit) => fetch(`${base}${path}`, {
       ...init,
@@ -87,6 +118,14 @@ const { articleId, apiBase } = Astro.props
         minute: '2-digit',
         hour12: false
       }).format(date)
+    }
+
+    const setLoadingState = (value: boolean) => {
+      loading = value
+      if (skeleton) skeleton.hidden = !value
+      if (list) list.hidden = value
+      if (refresh) refresh.disabled = value
+      root.setAttribute('aria-busy', String(value))
     }
 
     const createCommentElement = (comment: Comment) => {
@@ -118,17 +157,20 @@ const { articleId, apiBase } = Astro.props
       time.textContent = formatDate(comment.createdAt)
       meta.append(author, time)
 
-      const content = document.createElement('p')
-      content.className = 'comment-item__content'
-      content.textContent = comment.content
+      const contentNode = document.createElement('p')
+      contentNode.className = 'comment-item__content'
+      contentNode.textContent = comment.content
 
       const actions = document.createElement('div')
       actions.className = 'comment-item__actions'
       const like = document.createElement('button')
       like.type = 'button'
-      like.textContent = `赞 ${comment.likes || 0}`
+      like.dataset.commentLike = ''
+      const initialLikes = Number(comment.likes) || 0
+      like.textContent = `赞 ${initialLikes}`
       like.addEventListener('click', async () => {
         like.disabled = true
+        if (likeStatus) likeStatus.textContent = ''
         try {
           const response = await api(`/comments/${comment.id}/like`, { method: 'POST' })
           if (!response.ok) throw new Error()
@@ -136,19 +178,31 @@ const { articleId, apiBase } = Astro.props
           comment.likes = Number(updated.likes) || 0
           like.textContent = `赞 ${comment.likes}`
         } catch {
-          like.textContent = '点赞失败'
+          comment.likes = initialLikes
+          like.textContent = `赞 ${initialLikes}`
+          if (likeStatus) likeStatus.textContent = '点赞失败，请稍后重试'
         } finally {
           like.disabled = false
         }
       })
       actions.append(like)
-      body.append(meta, content, actions)
+      body.append(meta, contentNode, actions)
       item.append(avatar, body)
       return item
     }
 
+    const updateCharCount = () => {
+      if (!charCount) return
+      const length = content?.value.length || 0
+      charCount.textContent = `${length} / 1000`
+      charCount.classList.toggle('is-near-limit', length >= 900)
+    }
+
     const loadComments = async () => {
-      if (!list || !status) return
+      if (!list || !status || loading) return
+      setLoadingState(true)
+      status.textContent = '正在加载评论…'
+      if (likeStatus) likeStatus.textContent = ''
       try {
         const response = await api(`/comments/article/${articleId}`)
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
@@ -156,9 +210,18 @@ const { articleId, apiBase } = Astro.props
         list.replaceChildren(...comments.map(createCommentElement))
         status.textContent = comments.length > 0 ? `${comments.length} 条评论` : '还没有评论'
       } catch {
+        list.replaceChildren()
         status.textContent = '评论暂时无法加载'
+      } finally {
+        setLoadingState(false)
+        if (list) list.hidden = false
+        if (status) status.textContent = status.textContent || '还没有评论'
       }
     }
+
+    refresh?.addEventListener('click', () => void loadComments())
+    content?.addEventListener('input', updateCharCount)
+    updateCharCount()
 
     if (form && submit) {
       submit.disabled = false
@@ -178,6 +241,8 @@ const { articleId, apiBase } = Astro.props
           return
         }
         submit.disabled = true
+        const initialLabel = submit.textContent
+        submit.textContent = '正在提交…'
         try {
           const response = await api('/comments', {
             method: 'POST',
@@ -188,11 +253,13 @@ const { articleId, apiBase } = Astro.props
             throw new Error(error.statusMessage || error.message || `HTTP ${response.status}`)
           }
           form.reset()
+          updateCharCount()
           if (message) message.textContent = '评论已提交，审核通过后会显示在这里。'
         } catch (error) {
           if (message) message.textContent = error instanceof Error ? error.message : '评论提交失败，请稍后重试。'
         } finally {
           submit.disabled = false
+          submit.textContent = initialLabel || '提交评论'
         }
       })
     }

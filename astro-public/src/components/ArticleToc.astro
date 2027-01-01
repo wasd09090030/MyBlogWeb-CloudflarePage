@@ -8,13 +8,58 @@ interface Props {
 const { headings } = Astro.props
 ---
 
-<aside class="article-toc" aria-label="文章目录">
-  <p class="article-toc__title">目录</p>
-  <ol class="article-toc__list">
-    {headings.map(heading => (
-      <li class:list={['article-toc__item', `article-toc__item--h${heading.depth}`]}>
-        <a class="article-toc__link" href={`#${heading.id}`}>{heading.text}</a>
-      </li>
-    ))}
-  </ol>
+<aside class="article-toc" data-article-toc aria-label="文章目录">
+  <div class="article-toc__header">
+    <p class="article-toc__title">
+      <span class="article-toc__title-dot" aria-hidden="true"></span>
+      文章目录
+    </p>
+    <button
+      class="article-toc__toggle"
+      type="button"
+      data-toc-toggle
+      aria-expanded="true"
+      aria-controls="article-toc-panel"
+    >
+      <span data-toc-toggle-label>收起</span>
+      <span class="article-toc__chevron" aria-hidden="true">⌃</span>
+    </button>
+  </div>
+
+  <div class="article-toc__panel" id="article-toc-panel" data-toc-panel>
+    <nav aria-label="目录导航">
+      <ol class="article-toc__list">
+        {headings.map(heading => (
+          <li class:list={['article-toc__item', `article-toc__item--h${heading.depth}`]}>
+            <a
+              class="article-toc__link"
+              href={`#${heading.id}`}
+              data-toc-link={heading.id}
+            >
+              <span class="article-toc__bullet" aria-hidden="true"></span>
+              <span>{heading.text}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+
+    <div class="article-toc__progress">
+      <div class="article-toc__progress-head">
+        <span>阅读进度</span>
+        <span data-reading-progress-value>0%</span>
+      </div>
+      <div
+        class="article-toc__progress-track"
+        role="progressbar"
+        aria-label="文章阅读进度"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+        data-reading-progress
+      >
+        <i data-reading-progress-fill></i>
+      </div>
+    </div>
+  </div>
 </aside>

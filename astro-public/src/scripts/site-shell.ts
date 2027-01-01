@@ -99,6 +99,7 @@ const syncImageState = (image: HTMLImageElement) => {
     return
   }
   if (image.complete && image.loading !== 'lazy') finish(true)
+  if (!frame.dataset.imageState) frame.dataset.imageState = 'loading'
   image.addEventListener('load', () => finish(false), { once: true })
   image.addEventListener('error', () => finish(true), { once: true })
 }

@@ -88,6 +88,15 @@ test('wraps markdown images in stable frames and keeps explicit dimensions', asy
   const linkedImage = await renderArticleMarkdown('[![链接图片](/content/linked.webp)](https://example.com)')
   assert.match(linkedImage.html, /data-image-frame/)
   assert.doesNotMatch(linkedImage.html, /data-zoomable/)
+
+  const nestedImages = await renderArticleMarkdown(`<ul>
+  <li><img src="/content/list.webp" alt="列表图片"></li>
+  <li><a href="https://example.com"><img src="/content/list-link.webp" alt="列表链接图片"></a></li>
+</ul>
+
+<table><tbody><tr><td><img src="/content/table.webp" alt="表格图片"></td></tr></tbody></table>`)
+  assert.equal((nestedImages.html.match(/data-image-frame/g) || []).length, 3)
+  assert.equal((nestedImages.html.match(/data-zoomable/g) || []).length, 2)
 })
 
 test('sanitizes active HTML while preserving code samples', async () => {

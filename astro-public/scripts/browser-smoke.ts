@@ -66,6 +66,13 @@ console.log(6 * 7)
 ::
 
 ![正文回退图片](/content-slow.webp)
+
+<ul>
+  <li><img src="/icon/logo.webp" alt="列表图片"></li>
+  <li><a href="https://example.com"><img src="/icon/logo.webp" alt="列表链接图片"></a></li>
+</ul>
+
+<table><tbody><tr><td><img src="/icon/logo.webp" alt="表格图片"></td></tr></tbody></table>
 `
 
 const githubFixture = {
@@ -385,6 +392,12 @@ const main = async (): Promise<void> => {
 
     const slowContentFrame = componentPage.locator('[data-image-frame]:has(img[src="/content-slow.webp"])')
     assert.equal(await slowContentFrame.count(), 1)
+    assert.equal(await componentPage.locator('[data-image-frame]:has(img[alt="列表图片"])').count(), 1)
+    assert.equal(await componentPage.locator('[data-image-frame]:has(img[alt="表格图片"])').count(), 1)
+    assert.equal(
+      await componentPage.locator('img[alt="列表链接图片"]').evaluate(image => image.closest('[data-content-image]')?.hasAttribute('data-zoomable')),
+      false
+    )
     const slowContentBefore = await slowContentFrame.boundingBox()
     assert.ok(slowContentBefore)
     assert.ok(Math.abs(slowContentBefore!.width / slowContentBefore!.height - 4 / 3) < 0.08)

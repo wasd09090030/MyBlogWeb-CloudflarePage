@@ -701,13 +701,7 @@ const VOID_HTML_TAGS = new Set([
 
 const shouldWrapBodyImage = (
   stack: Array<{ name: string; imageFrame: boolean; comparison: boolean }>
-): boolean => {
-  if (stack.some(item => item.imageFrame || item.comparison)) return false
-  const parent = stack[stack.length - 1]
-  if (!parent) return true
-  if (parent.name === 'p') return true
-  return parent.name === 'a' && stack[stack.length - 2]?.name === 'p'
-}
+): boolean => !stack.some(item => item.imageFrame || item.comparison)
 
 const enhanceArticleImages = (html: string): string => {
   const tagPattern = /<[^>]+>/g
@@ -747,7 +741,7 @@ const enhanceArticleImages = (html: string): string => {
       if (shouldWrapBodyImage(stack)) {
         const width = readHtmlAttribute(token, 'width')
         const height = readHtmlAttribute(token, 'height')
-        const zoomable = stack[stack.length - 1]?.name !== 'a'
+        const zoomable = !stack.some(item => item.name === 'a')
         output += `${createImageFrameMarkup(getContentImageAspectRatio(width, height), true, zoomable)}${token}${createImageFrameMarkup('', false)}`
       } else {
         output += token
@@ -762,7 +756,7 @@ const enhanceArticleImages = (html: string): string => {
       const innerImage = /<img\b[^>]*>/i.exec(pictureHtml)?.[0] || ''
       const width = readHtmlAttribute(innerImage, 'width')
       const height = readHtmlAttribute(innerImage, 'height')
-      const zoomable = stack[stack.length - 1]?.name !== 'a'
+      const zoomable = !stack.some(item => item.name === 'a')
       output += createImageFrameMarkup(getContentImageAspectRatio(width, height), true, zoomable) + token
       stack.push({ name: 'picture', imageFrame: true, comparison: false, pictureWrapper: true })
       cursor = tagPattern.lastIndex

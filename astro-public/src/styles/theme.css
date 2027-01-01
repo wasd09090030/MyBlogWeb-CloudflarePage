@@ -1,6 +1,9 @@
 :root {
   color-scheme: light dark;
-  --font-sans: Inter, "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-brand: "Bricolage Grotesque", "Noto Sans SC", sans-serif;
+  --font-display: "Space Grotesk", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-sans: "Space Grotesk", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
   --bg-primary: #fdf6f1;
   --bg-secondary: #f7e8e1;
   --bg-tertiary: #f0ddd6;

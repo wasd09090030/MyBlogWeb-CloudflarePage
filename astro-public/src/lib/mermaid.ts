@@ -83,7 +83,7 @@ const buildMermaidConfig = (tokens: ThemeTokens) => ({
   startOnLoad: false,
   theme: 'base' as const,
   securityLevel: 'loose' as const,
-  fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+  fontFamily: 'Space Grotesk, "Noto Sans SC", ui-sans-serif, system-ui, sans-serif',
   themeVariables: buildThemeVariables(tokens),
   flowchart: {
     useMaxWidth: true,

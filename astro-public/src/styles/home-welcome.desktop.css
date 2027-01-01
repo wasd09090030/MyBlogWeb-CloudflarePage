@@ -100,10 +100,10 @@ html.home-filtered .welcome-section { display: none; }
 .hero-title {
   margin: 14px 0 10px;
   color: var(--text-primary);
-  font-family: Georgia, "Times New Roman", "Songti SC", serif;
+  font-family: var(--font-display);
   font-size: 42px;
-  font-weight: 400;
-  letter-spacing: 1px;
+  font-weight: 700;
+  letter-spacing: -0.055em;
 }
 
 .hero-title .hero-ch {
@@ -114,7 +114,7 @@ html.home-filtered .welcome-section { display: none; }
 
 .hero-title .hero-ch-em {
   color: var(--accent-primary);
-  font-style: italic;
+  font-style: normal;
 }
 
 .hero-sub {

@@ -644,7 +644,7 @@
   border: 1px solid var(--article-prose-border);
   border-radius: 999px;
   color: var(--article-prose-muted);
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 0.68rem;
 }
 
@@ -684,7 +684,7 @@
   border-radius: 0;
   background: transparent;
   color: var(--code-block-text);
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 0.84rem;
   line-height: 1.65;
 }
@@ -701,7 +701,7 @@
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(0, 0, 0, 0.22);
   color: #e6edf3;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 0.8rem;
   line-height: 1.55;
   overflow-wrap: anywhere;

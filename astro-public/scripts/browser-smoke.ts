@@ -389,6 +389,10 @@ const main = async (): Promise<void> => {
     const componentPage = await context.newPage()
     const componentErrors = trackErrors(componentPage)
     await componentPage.goto(`${baseUrl}/__component-smoke.html`, { waitUntil: 'domcontentloaded' })
+    assert.match(
+      await componentPage.locator('.content-playground__lang').evaluate(element => getComputedStyle(element).fontFamily),
+      /JetBrains Mono/
+    )
 
     const slowContentFrame = componentPage.locator('[data-image-frame]:has(img[src="/content-slow.webp"])')
     assert.equal(await slowContentFrame.count(), 1)
@@ -504,6 +508,10 @@ const main = async (): Promise<void> => {
     const welcomeErrors = trackErrors(welcomePage)
     await welcomePage.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' })
     assert.equal(await welcomePage.locator('[data-home-welcome] h1').getAttribute('aria-label'), '你好，我是 WyrmKk')
+    assert.match(
+      await welcomePage.locator('.hero-title').evaluate(element => getComputedStyle(element).fontFamily),
+      /Space Grotesk/
+    )
     assert.equal(await welcomePage.locator('.peach-card').count(), 3)
     await welcomePage.locator('[data-random-article]').click()
     await welcomePage.waitForURL(/\/article\//, { waitUntil: 'load' })
@@ -519,10 +527,28 @@ const main = async (): Promise<void> => {
     const shellErrors = trackErrors(shellPage)
     await shellPage.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' })
     assert.equal((await shellPage.locator('.site-nav__link[aria-current="page"]').textContent())?.trim(), '首页')
+    assert.equal(await shellPage.locator('.site-brand .site-logo').count(), 1)
+    assert.equal(await shellPage.locator('.site-brand img').count(), 0)
     assert.equal(await shellPage.locator('[data-quick-actions] a[href="/"]').count(), 0)
+    const lightBrandIdentity = await shellPage.evaluate(() => {
+      const brand = document.querySelector<HTMLElement>('.site-brand')!
+      const logo = document.querySelector<SVGElement>('.site-logo')!
+      const body = document.body
+      return {
+        brandFont: getComputedStyle(brand).fontFamily,
+        bodyFont: getComputedStyle(body).fontFamily,
+        logoBackground: getComputedStyle(logo).backgroundColor,
+        logoColor: getComputedStyle(logo).color
+      }
+    })
+    assert.match(lightBrandIdentity.brandFont, /Bricolage Grotesque/)
+    assert.match(lightBrandIdentity.bodyFont, /Space Grotesk/)
+    assert.equal(lightBrandIdentity.logoBackground, 'rgba(0, 0, 0, 0)')
     assert.equal(await shellPage.evaluate(() => getComputedStyle(document.querySelector('.site-atmosphere__sakura')!).display), 'block')
     await shellPage.locator('[data-theme-toggle]').click()
     await shellPage.waitForFunction(() => document.documentElement.classList.contains('dark'))
+    const darkLogoColor = await shellPage.locator('.site-logo').evaluate(element => getComputedStyle(element).color)
+    assert.notEqual(darkLogoColor, lightBrandIdentity.logoColor)
     assert.equal(await shellPage.evaluate(() => getComputedStyle(document.querySelector('.site-atmosphere__stars')!).display), 'block')
     assert.equal(await shellPage.evaluate(() => getComputedStyle(document.querySelector('.site-atmosphere__sakura')!).display), 'none')
     await shellPage.locator('[data-atmosphere-toggle]').click()
@@ -552,6 +578,10 @@ const main = async (): Promise<void> => {
     const mobileShellErrors = trackErrors(mobileShellPage)
     await mobileShellPage.setViewportSize({ width: 390, height: 844 })
     await mobileShellPage.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' })
+    assert.equal(await mobileShellPage.locator('.site-brand .site-logo').isVisible(), true)
+    assert.equal(await mobileShellPage.locator('.site-brand span').isHidden(), true)
+    const mobileShellOverflow = await mobileShellPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    assert.ok(mobileShellOverflow <= 1, `mobile shell overflows viewport by ${mobileShellOverflow}px`)
     const menuTrigger = mobileShellPage.locator('[data-menu-open]')
     await menuTrigger.click()
     assert.equal(await mobileShellPage.locator('[data-site-drawer]').getAttribute('open'), '')

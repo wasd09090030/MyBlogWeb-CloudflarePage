@@ -31,6 +31,7 @@ if (root) {
   const grid = root.querySelector<HTMLElement>('[data-home-article-grid]')
   const controls = root.querySelector<HTMLElement>('[data-home-controls]')
   const categoryButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-home-category]')]
+  const sidebarCategoryLinks = [...root.querySelectorAll<HTMLAnchorElement>('[data-home-sidebar-category]')]
   const viewButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-home-view]')]
   const notice = root.querySelector<HTMLElement>('[data-home-filter-notice]')
   const noticeLabel = root.querySelector<HTMLElement>('[data-home-filter-label]')
@@ -187,6 +188,12 @@ if (root) {
         button.classList.toggle('is-active', active)
         button.setAttribute('aria-pressed', String(active))
       })
+      sidebarCategoryLinks.forEach((link) => {
+        const active = (link.dataset.homeSidebarCategory || '') === state.category
+        link.classList.toggle('is-active', active)
+        if (active) link.setAttribute('aria-current', 'page')
+        else link.removeAttribute('aria-current')
+      })
       viewButtons.forEach((button) => {
         const active = button.dataset.homeView === view
         button.classList.toggle('is-active', active)
@@ -225,14 +232,27 @@ if (root) {
       document.documentElement.classList.add('home-motion-ready')
     }
 
+    const selectCategory = (rawCategory: string) => {
+      const category: HomeCategory = (HOME_CATEGORIES as readonly string[]).includes(rawCategory)
+        ? rawCategory as HomeCategory
+        : ''
+      state = { ...state, category, page: 1 }
+      void render({ animate: true, historyMode: 'push' })
+      root.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start'
+      })
+    }
+
     categoryButtons.forEach((button) => {
-      button.addEventListener('click', () => {
-        const rawCategory = button.dataset.homeCategory || ''
-        const category: HomeCategory = (HOME_CATEGORIES as readonly string[]).includes(rawCategory)
-          ? rawCategory as HomeCategory
-          : ''
-        state = { ...state, category, page: 1 }
-        void render({ animate: true, historyMode: 'push' })
+      button.addEventListener('click', () => selectCategory(button.dataset.homeCategory || ''))
+    })
+
+    sidebarCategoryLinks.forEach((link) => {
+      link.addEventListener('click', (event) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        selectCategory(link.dataset.homeSidebarCategory || '')
       })
     })
 

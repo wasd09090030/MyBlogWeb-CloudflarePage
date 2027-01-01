@@ -10,5 +10,7 @@
 @import "./home-welcome.mobile.css";
 @import "./home-browser.desktop.css";
 @import "./home-browser.mobile.css";
+@import "./home-sidebar.desktop.css";
+@import "./home-sidebar.mobile.css";
 @import "./content.desktop.css";
 @import "./content.mobile.css";

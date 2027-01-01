@@ -1,3 +1,9 @@
+@media (max-width: 992px) {
+  .home-browser__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 768px) {
   .home-browser__toolbar {
     align-items: stretch;
@@ -57,6 +63,10 @@
 
   .home-article-grid[data-view] .article-card__title {
     font-size: 1.18rem;
+  }
+
+  .article-card__more {
+    display: none;
   }
 }
 

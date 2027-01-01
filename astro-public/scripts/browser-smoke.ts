@@ -59,6 +59,8 @@ labels: ["标签一", "标签二"]
 console.log(6 * 7)
 ::
 
+<pre data-language="lua"><code class="language-lua">return function(conf, ctx) local core = require("apisix.core") local authorization = core.request.header(ctx, "Authorization") return authorization end</code></pre>
+
 ::image-enhanced{src="/icon/logo.webp" caption="灯箱测试" zoomable}
 ::
 
@@ -384,6 +386,7 @@ const main = async (): Promise<void> => {
     await waitForServer(baseUrl)
     browser = await chromium.launch({ headless: true })
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await installRoutes(context, port)
 
     const componentPage = await context.newPage()
@@ -393,6 +396,76 @@ const main = async (): Promise<void> => {
       await componentPage.locator('.content-playground__lang').evaluate(element => getComputedStyle(element).fontFamily),
       /JetBrains Mono/
     )
+
+    const articleCode = componentPage.locator('.article-prose .article-code-block').first()
+    assert.equal(await articleCode.count(), 1)
+    const codeCopyButton = articleCode.locator('[data-code-copy]')
+    assert.equal(await codeCopyButton.isVisible(), true)
+    const codeBlockLayout = await articleCode.evaluate((wrapper) => {
+      const pre = wrapper.querySelector('pre')!
+      const button = wrapper.querySelector<HTMLElement>('[data-code-copy]')!
+      const wrapperBox = wrapper.getBoundingClientRect()
+      const buttonBox = button.getBoundingClientRect()
+      return {
+        overflowing: wrapper.classList.contains('is-scrollable'),
+        scrollbarWidth: getComputedStyle(pre).scrollbarWidth,
+        role: pre.getAttribute('role'),
+        tabIndex: pre.tabIndex,
+        topDistance: buttonBox.top - wrapperBox.top,
+        rightDistance: wrapperBox.right - buttonBox.right,
+        buttonBottom: buttonBox.bottom - wrapperBox.top,
+        contentTop: Number.parseFloat(getComputedStyle(pre).paddingTop)
+      }
+    })
+    assert.equal(codeBlockLayout.overflowing, true)
+    assert.equal(codeBlockLayout.scrollbarWidth, 'none')
+    assert.equal(codeBlockLayout.role, 'region')
+    assert.equal(codeBlockLayout.tabIndex, 0)
+    assert.ok(codeBlockLayout.topDistance <= 16, `copy button is ${codeBlockLayout.topDistance}px from the top`)
+    assert.ok(codeBlockLayout.rightDistance <= 16, `copy button is ${codeBlockLayout.rightDistance}px from the right`)
+    assert.ok(codeBlockLayout.buttonBottom <= codeBlockLayout.contentTop + 1, 'copy button must not overlap code content')
+    const codeText = await articleCode.locator('pre').textContent()
+    await codeCopyButton.click()
+    await componentPage.waitForFunction(() => document.querySelector('[data-code-copy]')?.textContent?.includes('已复制'))
+    assert.equal(await componentPage.evaluate(() => navigator.clipboard.readText()), codeText)
+
+    await componentPage.waitForFunction(() => document.querySelector('[data-code-copy]')?.textContent?.trim() === '复制')
+    await articleCode.evaluate((wrapper) => { (wrapper as HTMLElement).style.display = 'none' })
+    await componentPage.waitForFunction(() => {
+      const wrapper = document.querySelector('.article-code-block')
+      const pre = wrapper?.querySelector('pre')
+      return wrapper && !wrapper.classList.contains('is-scrollable') && !pre?.getAttribute('aria-label')?.includes('可横向滚动')
+    })
+    await articleCode.evaluate((wrapper) => { (wrapper as HTMLElement).style.display = '' })
+    await componentPage.waitForFunction(() => {
+      const wrapper = document.querySelector('.article-code-block')
+      const pre = wrapper?.querySelector('pre')
+      return wrapper?.classList.contains('is-scrollable') && pre?.getAttribute('aria-label')?.includes('可横向滚动')
+    })
+
+    await componentPage.evaluate(`(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: function () { return Promise.reject(new Error('clipboard denied')) } }
+      });
+      Object.defineProperty(document, 'execCommand', {
+        configurable: true,
+        value: function () { return true }
+      });
+    })()`)
+    await codeCopyButton.click()
+    await componentPage.waitForFunction(() => document.querySelector('[data-code-copy]')?.textContent?.includes('已复制'))
+    assert.equal(await componentPage.evaluate(() => document.activeElement?.hasAttribute('data-code-copy')), true)
+    await componentPage.waitForFunction(() => document.querySelector('[data-code-copy]')?.textContent?.trim() === '复制')
+    await componentPage.evaluate(`(() => {
+      Object.defineProperty(document, 'execCommand', {
+        configurable: true,
+        value: function () { return false }
+      });
+    })()`)
+    await codeCopyButton.click()
+    await componentPage.waitForFunction(() => document.querySelector('[data-code-copy]')?.textContent?.includes('复制失败'))
+    assert.equal(await componentPage.evaluate(() => document.activeElement?.hasAttribute('data-code-copy')), true)
 
     const slowContentFrame = componentPage.locator('[data-image-frame]:has(img[src="/content-slow.webp"])')
     assert.equal(await slowContentFrame.count(), 1)
@@ -515,6 +588,7 @@ const main = async (): Promise<void> => {
     assert.equal(await welcomePage.locator('.peach-card').count(), 3)
     await welcomePage.locator('[data-random-article]').click()
     await welcomePage.waitForURL(/\/article\//, { waitUntil: 'load' })
+    await welcomePage.waitForTimeout(350)
     await welcomePage.close()
     assert.deepEqual(welcomeErrors, [])
 
@@ -532,7 +606,7 @@ const main = async (): Promise<void> => {
     assert.equal(await shellPage.locator('[data-quick-actions] a[href="/"]').count(), 0)
     const lightBrandIdentity = await shellPage.evaluate(() => {
       const brand = document.querySelector<HTMLElement>('.site-brand')!
-      const logo = document.querySelector<SVGElement>('.site-logo')!
+      const logo = document.querySelector<SVGElement>('.site-brand .site-logo')!
       const body = document.body
       return {
         brandFont: getComputedStyle(brand).fontFamily,
@@ -547,7 +621,7 @@ const main = async (): Promise<void> => {
     assert.equal(await shellPage.evaluate(() => getComputedStyle(document.querySelector('.site-atmosphere__sakura')!).display), 'block')
     await shellPage.locator('[data-theme-toggle]').click()
     await shellPage.waitForFunction(() => document.documentElement.classList.contains('dark'))
-    const darkLogoColor = await shellPage.locator('.site-logo').evaluate(element => getComputedStyle(element).color)
+    const darkLogoColor = await shellPage.locator('.site-brand .site-logo').evaluate(element => getComputedStyle(element).color)
     assert.notEqual(darkLogoColor, lightBrandIdentity.logoColor)
     assert.equal(await shellPage.evaluate(() => getComputedStyle(document.querySelector('.site-atmosphere__stars')!).display), 'block')
     assert.equal(await shellPage.evaluate(() => getComputedStyle(document.querySelector('.site-atmosphere__sakura')!).display), 'none')
@@ -611,6 +685,21 @@ const main = async (): Promise<void> => {
     assert.ok(Number.parseFloat(paginationStyle.borderRadius) > 0)
     assert.notEqual(paginationStyle.boxShadow, 'none')
     const firstPageHref = await homePage.locator('[data-home-card]:visible .article-card__title a').first().getAttribute('href')
+    const moreLink = homePage.locator('[data-home-card]:visible .article-card__more').first()
+    assert.equal(await moreLink.isVisible(), true)
+    assert.match((await moreLink.textContent()) || '', /阅读全文/)
+    const moreBefore = await moreLink.evaluate(element => ({
+      width: Number.parseFloat(getComputedStyle(element, '::before').width),
+      color: getComputedStyle(element.querySelector('.article-card__more-text')!).color
+    }))
+    await moreLink.hover()
+    await homePage.waitForTimeout(500)
+    const moreAfter = await moreLink.evaluate(element => ({
+      width: Number.parseFloat(getComputedStyle(element, '::before').width),
+      color: getComputedStyle(element.querySelector('.article-card__more-text')!).color
+    }))
+    assert.ok(moreAfter.width > moreBefore.width + 20, 'article action background must expand on hover')
+    assert.notEqual(moreAfter.color, moreBefore.color)
 
     await homePagination.getByRole('button', { name: '2', exact: true }).click()
     await homePage.waitForURL(url => url.searchParams.get('page') === '2')
@@ -626,6 +715,7 @@ const main = async (): Promise<void> => {
     assert.equal(new URL(homePage.url()).searchParams.get('view'), 'grid')
 
     await homePage.goto(`${baseUrl}/?search=devflow`, { waitUntil: 'domcontentloaded' })
+    await homePage.waitForTimeout(300)
     await homePage.waitForFunction(() => document.querySelectorAll('[data-home-card]:not([hidden])').length === 1)
     assert.equal(new URL(homePage.url()).searchParams.get('search'), 'devflow')
     assert.match((await homePage.locator('[data-home-filter-label]').textContent()) || '', /devflow/)
@@ -640,6 +730,23 @@ const main = async (): Promise<void> => {
     assert.ok(studyCategories.length > 0)
     assert.ok(studyCategories.every(category => category === 'study'))
 
+    const sidebarPage = await context.newPage()
+    const sidebarErrors = trackErrors(sidebarPage)
+    await sidebarPage.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' })
+    const homeSidebar = sidebarPage.locator('[data-home-sidebar]')
+    assert.equal(await homeSidebar.isVisible(), true)
+    assert.equal(await homeSidebar.locator('.home-sidebar__category').count(), 5)
+    const sidebarStudyLink = homeSidebar.locator('[data-home-sidebar-category="study"]')
+    await sidebarStudyLink.click()
+    await sidebarPage.waitForFunction(() => new URLSearchParams(location.search).get('category') === 'study')
+    assert.equal(await sidebarStudyLink.getAttribute('aria-current'), 'page')
+    assert.equal(await sidebarPage.locator('[data-home-welcome]').isHidden(), true)
+    const sidebarCategories = await sidebarPage.locator('[data-home-card]:visible').evaluateAll(cards => cards.map(card => (card as HTMLElement).dataset.category))
+    assert.ok(sidebarCategories.length > 0)
+    assert.ok(sidebarCategories.every(category => category === 'study'))
+    assert.deepEqual(sidebarErrors, [])
+    await sidebarPage.close()
+
     await homePage.locator('[data-search-open]').first().click()
     await homePage.locator('[data-search-input]').fill('no-such-article-keyword-xyz')
     await homePage.keyboard.press('Enter')
@@ -647,8 +754,12 @@ const main = async (): Promise<void> => {
     await homePage.waitForFunction(() => !document.querySelector('[data-home-empty]')?.hasAttribute('hidden'))
     assert.equal(await homePage.locator('[data-home-card]:visible').count(), 0)
 
+    await homePage.locator('[data-home-clear]').click()
+    await homePage.waitForFunction(() => document.querySelectorAll('[data-home-card]:not([hidden])').length === 8)
+    const firstHomeImage = homePage.locator('[data-image-frame] img').first()
+    if (await firstHomeImage.count() > 0) await firstHomeImage.scrollIntoViewIfNeeded()
+    await homePage.waitForFunction(() => document.querySelector('[data-image-frame][data-image-state="loaded"] img'))
     const failedImage = homePage.locator('[data-image-frame][data-image-state="loaded"] img').first()
-    assert.ok(await failedImage.count() > 0, 'home page must render at least one loaded image frame')
     await failedImage.evaluate((image) => { (image as HTMLImageElement).src = 'data:image/png;base64,AAAA' })
     await homePage.waitForFunction(() => document.querySelector('[data-image-frame][data-image-state="error"]'))
     assert.deepEqual(homeErrors, [])
@@ -660,6 +771,8 @@ const main = async (): Promise<void> => {
     await mobileHomePage.locator('[data-home-controls]').waitFor({ state: 'visible' })
     assert.equal(await mobileHomePage.locator('[data-home-article-grid]').getAttribute('data-view'), 'grid')
     assert.equal(await mobileHomePage.locator('[data-home-view="grid"]').isVisible(), false)
+    assert.equal(await mobileHomePage.locator('[data-home-sidebar]').isHidden(), true)
+    assert.equal(await mobileHomePage.locator('.article-card__more').first().isHidden(), true)
     const homeOverflow = await mobileHomePage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     assert.ok(homeOverflow <= 1, `home page overflows mobile viewport by ${homeOverflow}px`)
     await mobileHomePage.close()
@@ -669,6 +782,7 @@ const main = async (): Promise<void> => {
     const articlePage = await context.newPage()
     const articleErrors = trackErrors(articlePage)
     await articlePage.goto(`${baseUrl}${interactiveArticleRoute}`, { waitUntil: 'domcontentloaded' })
+    assert.equal(await articlePage.locator('[data-comments-skeleton]').isVisible(), true)
     assert.ok(await articlePage.locator('.mermaid-diagram svg').count() >= 1)
 
     const summary = articlePage.locator('[data-ai-summary]')
@@ -689,7 +803,6 @@ const main = async (): Promise<void> => {
       return state === 'loaded' || state === 'error'
     })
 
-    assert.equal(await articlePage.locator('[data-comments-skeleton]').isVisible(), true)
     await articlePage.waitForFunction(() => document.querySelector('[data-comments-status]')?.textContent === '还没有评论')
 
     assert.equal(await articlePage.locator('[data-toc-toggle]').count(), 0)
@@ -1087,8 +1200,8 @@ const main = async (): Promise<void> => {
       ok: true,
       checks: [
         'star-rating', 'steps', 'image-comparison', 'typewriter', 'github-card', 'spoiler',
-        'collapse', 'tabs', 'code-playground', 'image-lightbox', 'web-embed', 'mobile-overflow',
-        'theme-atmosphere', 'navigation-search', 'home-welcome', 'home-browser',
+        'collapse', 'tabs', 'code-playground', 'code-copy', 'image-lightbox', 'web-embed', 'mobile-overflow',
+        'theme-atmosphere', 'navigation-search', 'home-welcome', 'home-browser', 'home-sidebar',
         'article-reading', 'gallery-hero-lightbox', 'archive-diary-filters', 'about-motion', 'games'
       ]
     }, null, 2))

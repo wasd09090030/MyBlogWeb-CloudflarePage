@@ -1,0 +1,101 @@
+---
+import SiteLogo from './SiteLogo.astro'
+import type { HomeSidebarSummary } from '../lib/home-sidebar.ts'
+
+interface Props {
+  summary: HomeSidebarSummary
+}
+
+const { summary } = Astro.props
+const glyphs: Record<string, string> = {
+  '': '全',
+  study: '学',
+  game: '游',
+  work: '作',
+  resource: '资'
+}
+---
+
+<aside class="home-sidebar" data-home-sidebar aria-label="站点概览与文章导航">
+  <div class="home-sidebar__sticky">
+    <section class="home-sidebar__profile">
+      <div class="home-sidebar__glow" aria-hidden="true"></div>
+      <div class="home-sidebar__identity">
+        <span class="home-sidebar__avatar" aria-hidden="true">
+          <SiteLogo class="home-sidebar__logo" />
+        </span>
+        <div class="home-sidebar__identity-copy">
+          <p class="home-sidebar__eyebrow">Digital garden</p>
+          <h2>WyrmKk</h2>
+          <p>全栈开发 · 游戏玩家 · 数字花园园丁</p>
+        </div>
+      </div>
+      <dl class="home-sidebar__stats">
+        <div>
+          <dt>文章</dt>
+          <dd>{summary.articleCount}</dd>
+        </div>
+        <div>
+          <dt>分类</dt>
+          <dd>{summary.categories.length}</dd>
+        </div>
+        <div>
+          <dt>标签</dt>
+          <dd>{summary.tagCount}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <nav class="home-sidebar__section" aria-labelledby="home-sidebar-categories">
+      <div class="home-sidebar__section-head">
+        <h3 id="home-sidebar-categories">按主题浏览</h3>
+        <span>Explore</span>
+      </div>
+      <div class="home-sidebar__categories">
+        <a
+          class="home-sidebar__category is-active"
+          href="/"
+          data-home-sidebar-category=""
+          aria-current="page"
+        >
+          <span class="home-sidebar__category-icon" data-category="" aria-hidden="true">{glyphs['']}</span>
+          <span class="home-sidebar__category-label">全部文章</span>
+          <span class="home-sidebar__category-count">{summary.articleCount}</span>
+        </a>
+        {summary.categories.map(category => (
+          <a
+            class="home-sidebar__category"
+            href={`/?category=${category.key}`}
+            data-home-sidebar-category={category.key}
+          >
+            <span class="home-sidebar__category-icon" data-category={category.key} aria-hidden="true">{glyphs[category.key]}</span>
+            <span class="home-sidebar__category-label">{category.label}</span>
+            <span class="home-sidebar__category-count">{category.count}</span>
+          </a>
+        ))}
+      </div>
+    </nav>
+
+    {summary.monthArchives.length > 0 && (
+      <section class="home-sidebar__section" aria-labelledby="home-sidebar-archive">
+        <div class="home-sidebar__section-head">
+          <h3 id="home-sidebar-archive">最近归档</h3>
+          <span>Timeline</span>
+        </div>
+        <div class="home-sidebar__timeline">
+          {summary.monthArchives.map(month => (
+            <div class="home-sidebar__archive-row">
+              <span class="home-sidebar__archive-dot" aria-hidden="true"></span>
+              <span>{month.label}</span>
+              <strong>{month.count}</strong>
+            </div>
+          ))}
+        </div>
+        <a class="home-sidebar__archive-link" href="/archive">
+          查看完整归档
+          <span aria-hidden="true">→</span>
+        </a>
+      </section>
+    )}
+  </div>
+</aside>

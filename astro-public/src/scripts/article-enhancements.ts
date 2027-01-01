@@ -205,6 +205,109 @@ const initCodePlaygrounds = () => {
   })
 }
 
+const copyCodeText = async (text: string, focusTarget?: HTMLElement | null): Promise<boolean> => {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // Fall through to the selection-based fallback.
+  }
+
+  const previousFocus = document.activeElement instanceof HTMLElement
+    ? document.activeElement
+    : focusTarget
+  const textarea = document.createElement('textarea')
+  textarea.value = text
+  textarea.setAttribute('readonly', '')
+  textarea.style.position = 'fixed'
+  textarea.style.opacity = '0'
+  document.body.append(textarea)
+  textarea.select()
+  try {
+    return document.execCommand('copy')
+  } catch {
+    return false
+  } finally {
+    textarea.remove()
+    const nextFocus = focusTarget || previousFocus
+    nextFocus?.focus({ preventScroll: true })
+  }
+}
+
+const initCodeBlocks = () => {
+  document.querySelectorAll<HTMLPreElement>('.article-prose pre').forEach((pre) => {
+    if (pre.dataset.codeBlockEnhanced === 'true' || pre.closest('[data-content-playground]')) return
+    pre.dataset.codeBlockEnhanced = 'true'
+
+    const wrapper = document.createElement('div')
+    wrapper.className = 'article-code-block'
+    wrapper.dataset.codeBlock = ''
+
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'article-code-block__copy'
+    button.dataset.codeCopy = ''
+    button.setAttribute('aria-label', '复制代码')
+
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    icon.setAttribute('viewBox', '0 0 24 24')
+    icon.setAttribute('aria-hidden', 'true')
+    const iconPath = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    iconPath.setAttribute('d', 'M9 9h10v10H9zM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1')
+    icon.append(iconPath)
+
+    const label = document.createElement('span')
+    label.textContent = '复制'
+    button.append(icon, label)
+
+    const language = (pre.dataset.language || [...pre.querySelector('code')?.classList || []].find(name => name.startsWith('language-'))?.slice('language-'.length) || '').trim()
+    pre.tabIndex = 0
+    pre.setAttribute('role', 'region')
+
+    pre.before(wrapper)
+    wrapper.append(pre, button)
+
+    const syncOverflow = () => {
+      const overflowing = pre.scrollWidth > pre.clientWidth + 1
+      wrapper.classList.toggle('is-scrollable', overflowing)
+      wrapper.classList.toggle(
+        'is-scrolled-end',
+        !overflowing || pre.scrollLeft + pre.clientWidth >= pre.scrollWidth - 1
+      )
+      pre.setAttribute(
+        'aria-label',
+        `${language ? `${language.toUpperCase()} ` : ''}代码块${overflowing ? '，可横向滚动' : ''}`
+      )
+    }
+    pre.addEventListener('scroll', syncOverflow, { passive: true })
+    const ResizeObserverCtor = (globalThis as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver
+    if (ResizeObserverCtor) {
+      const observer = new ResizeObserverCtor(syncOverflow)
+      observer.observe(pre)
+      ;(wrapper as HTMLElement & { __codeResizeObserver?: ResizeObserver }).__codeResizeObserver = observer
+    } else {
+      window.addEventListener('resize', syncOverflow, { passive: true })
+    }
+    window.requestAnimationFrame(syncOverflow)
+
+    let resetTimer = 0
+    button.addEventListener('click', async () => {
+      const copied = await copyCodeText(pre.textContent || '', button)
+      button.classList.toggle('is-copied', copied)
+      label.textContent = copied ? '已复制' : '复制失败'
+      button.setAttribute('aria-label', copied ? '代码已复制' : '复制失败，请重试')
+      window.clearTimeout(resetTimer)
+      resetTimer = window.setTimeout(() => {
+        button.classList.remove('is-copied')
+        label.textContent = '复制'
+        button.setAttribute('aria-label', '复制代码')
+      }, 1600)
+    })
+  })
+}
+
 const initStarRatings = () => {
   document.querySelectorAll<HTMLElement>('[data-content-star-rating]').forEach((root) => {
     if (root.dataset.enhanced === 'true') return
@@ -517,6 +620,7 @@ const init = () => {
   initImageLightbox()
   initEmbeds()
   initCodePlaygrounds()
+  initCodeBlocks()
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true })

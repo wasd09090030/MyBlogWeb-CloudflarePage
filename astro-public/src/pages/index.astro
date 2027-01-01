@@ -2,14 +2,18 @@
 import { getCollection } from 'astro:content'
 
 import ArticleCard from '../components/ArticleCard.astro'
+import HomeSidebar from '../components/HomeSidebar.astro'
 import HomeWelcome from '../components/HomeWelcome.astro'
 import BaseLayout from '../layouts/BaseLayout.astro'
 import { BLOG_MEDIA_ORIGIN, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '../config/site.ts'
 import { getArticleSortTimestamp } from '../lib/article-display.ts'
+import { buildHomeSidebarSummary } from '../lib/home-sidebar.ts'
 
 const articles = (await getCollection('articles'))
   .map(entry => entry.data)
   .sort((a, b) => getArticleSortTimestamp(b) - getArticleSortTimestamp(a))
+
+const sidebarSummary = buildHomeSidebarSummary(articles)
 
 const categories = [
   { value: '', label: '全部' },
@@ -38,47 +42,52 @@ const jsonLd = {
   <HomeWelcome articleCount={articles.length} />
 
   <section id="articles" class="home-browser" data-home-browser aria-labelledby="articles-title">
-    <div class="home-browser__toolbar" data-home-controls hidden>
-      <div class="home-category-bar" aria-label="文章分类">
-        {categories.map(category => (
-          <button
-            type="button"
-            class:list={['home-category-button', { 'is-active': category.value === '' }]}
-            data-home-category={category.value}
-            aria-pressed={category.value === '' ? 'true' : 'false'}
-          >{category.label}</button>
-        ))}
-      </div>
-      <div class="home-view-toggle" aria-label="文章视图">
-        <button type="button" class="home-view-button is-active" data-home-view="list" aria-pressed="true" aria-label="列表视图">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg>
-        </button>
-        <button type="button" class="home-view-button" data-home-view="grid" aria-pressed="false" aria-label="网格视图">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></svg>
-        </button>
-      </div>
-    </div>
+    <div class="home-browser__layout">
+      <div class="home-browser__main">
+        <div class="home-browser__toolbar" data-home-controls hidden>
+          <div class="home-category-bar" aria-label="文章分类">
+            {categories.map(category => (
+              <button
+                type="button"
+                class:list={['home-category-button', { 'is-active': category.value === '' }]}
+                data-home-category={category.value}
+                aria-pressed={category.value === '' ? 'true' : 'false'}
+              >{category.label}</button>
+            ))}
+          </div>
+          <div class="home-view-toggle" aria-label="文章视图">
+            <button type="button" class="home-view-button is-active" data-home-view="list" aria-pressed="true" aria-label="列表视图">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg>
+            </button>
+            <button type="button" class="home-view-button" data-home-view="grid" aria-pressed="false" aria-label="网格视图">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></svg>
+            </button>
+          </div>
+        </div>
 
-    <div class="home-filter-notice" data-home-filter-notice hidden>
-      <p><span data-home-filter-label></span> · <strong data-home-result-count></strong></p>
-      <button type="button" data-home-clear>清除筛选</button>
-    </div>
+        <div class="home-filter-notice" data-home-filter-notice hidden>
+          <p><span data-home-filter-label></span> · <strong data-home-result-count></strong></p>
+          <button type="button" data-home-clear>清除筛选</button>
+        </div>
 
-    <div class="section-heading">
-      <div>
-        <p class="home-hero__eyebrow">Latest notes</p>
-        <h2 id="articles-title" data-home-heading>全部文章</h2>
+        <div class="section-heading">
+          <div>
+            <p class="home-hero__eyebrow">Latest notes</p>
+            <h2 id="articles-title" data-home-heading>全部文章</h2>
+          </div>
+          <p>按最近更新时间排序</p>
+        </div>
+
+        <div class="article-grid home-article-grid" data-home-article-grid data-view="list">
+          {articles.map(article => (
+            <ArticleCard article={article} mediaOrigin={BLOG_MEDIA_ORIGIN} />
+          ))}
+        </div>
+        <p class="empty-state" data-home-empty hidden>{articles.length === 0 ? '暂时没有公开文章。' : '没有找到匹配的文章。'}</p>
+        <nav class="home-pagination" data-home-pagination aria-label="文章分页" hidden></nav>
       </div>
-      <p>按最近更新时间排序</p>
+      <HomeSidebar summary={sidebarSummary} />
     </div>
-
-    <div class="article-grid home-article-grid" data-home-article-grid data-view="list">
-      {articles.map(article => (
-        <ArticleCard article={article} mediaOrigin={BLOG_MEDIA_ORIGIN} />
-      ))}
-    </div>
-    <p class="empty-state" data-home-empty hidden>{articles.length === 0 ? '暂时没有公开文章。' : '没有找到匹配的文章。'}</p>
-    <nav class="home-pagination" data-home-pagination aria-label="文章分页" hidden></nav>
   </section>
 </BaseLayout>
 

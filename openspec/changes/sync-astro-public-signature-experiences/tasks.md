@@ -61,14 +61,14 @@
 
 ## 模块 7：次级页面与全站收口
 
-- [ ] 7.1 先扩展 `browser-smoke.ts` 并新增必要的纯函数测试，验证归档标签 URL 筛选、日记年月 URL 筛选、关于页默认可见动画增强、画廊隐藏站点头尾；运行确认失败。
-- [ ] 7.2 改造 `archive/index.astro`，输出真实按钮标签云、结果提示、清除按钮和可筛选时间线。
-- [ ] 7.3 改造 `archive/diary.astro`，输出年份/月份筛选静态壳和结果提示。
-- [ ] 7.4 新增 `src/scripts/secondary-pages.ts`，实现归档/日记 URL 状态、`popstate` 恢复和过渡。
-- [ ] 7.5 为 `about.astro` 增加默认可见的错峰入场增强和安全减少动态效果规则。
-- [ ] 7.6 完善页脚完整链接、毛玻璃样式和画廊隐藏规则；统一懒加载图片失败回退。
-- [ ] 7.7 更新 `astro-public/README.md` 的功能边界与验证基线，并将 `docs/astro-public-feature-parity-checklist.md` 的实现状态标注为已落地。
-- [ ] 7.8 运行全量验证：`npm test && npm run check && npm run audit:content && npm run build && npm run test:browser`。
+- [x] 7.1 先扩展 `browser-smoke.ts` 并新增必要的纯函数测试，验证归档标签 URL 筛选、日记年月 URL 筛选、关于页默认可见动画增强、画廊隐藏站点头尾；运行确认失败。
+- [x] 7.2 改造 `archive/index.astro`，输出真实按钮标签云、结果提示、清除按钮和可筛选时间线。
+- [x] 7.3 改造 `archive/diary.astro`，输出年份/月份筛选静态壳和结果提示。
+- [x] 7.4 新增 `src/scripts/secondary-pages.ts`，实现归档/日记 URL 状态、`popstate` 恢复和过渡。
+- [x] 7.5 为 `about.astro` 增加默认可见的错峰入场增强和安全减少动态效果规则。
+- [x] 7.6 完善页脚完整链接、毛玻璃样式和画廊隐藏规则；统一懒加载图片失败回退。
+- [x] 7.7 更新 `astro-public/README.md` 的功能边界与验证基线，并将 `docs/astro-public-feature-parity-checklist.md` 的实现状态标注为已落地。
+- [x] 7.8 运行全量验证：`npm test && npm run check && npm run audit:content && npm run build && npm run test:browser`。
 
 ## 非本次范围建议
 

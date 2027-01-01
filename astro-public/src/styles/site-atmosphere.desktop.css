@@ -199,6 +199,12 @@
   to { background-position-x: -220%; }
 }
 
+:root[data-page-visibility="hidden"] .site-petal,
+:root[data-page-visibility="hidden"] .site-petal img,
+:root[data-page-visibility="hidden"] .site-star {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .site-petal,
   .site-petal img,

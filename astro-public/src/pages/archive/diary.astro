@@ -10,6 +10,19 @@ const moodLabels: Record<string, string> = {
 const weatherLabels: Record<string, string> = {
   sunny: '晴', cloudy: '多云', overcast: '阴', rain: '雨', thunder: '雷阵雨', haze: '雾霾'
 }
+const moodColors: Record<string, string> = {
+  happy: '#e11d48', excited: '#fb923c', calm: '#0d9488', busy: '#be123c', tired: '#8a7368', cozy: '#f97316', pensive: '#38bdf8'
+}
+const formatTime = (value: string): string => {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).format(date)
+}
 
 const rawEntries = (await getCollection('diary'))
   .map(entry => entry.data)
@@ -24,22 +37,43 @@ for (const entry of rawEntries) {
 
 const years = [...new Set(entries.map(entry => entry.entryDate.slice(0, 4)))].sort().reverse()
 const weekday = (date: string) => ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][new Date(`${date}T00:00:00Z`).getUTCDay()]
+const months = Array.from({ length: 12 }, (_, index) => index + 1)
 ---
 
 <BaseLayout title="每日日记" description="记录每一天的生活碎碎念。">
-  <section class="diary-page">
+  <section class="diary-page" data-diary-page data-total-count={entries.length}>
     <header class="page-hero">
       <p class="home-hero__eyebrow">Diary · Notes</p>
       <h1>每日日记</h1>
       <p>记录每一天的生活碎碎念，共 {entries.length} 篇。</p>
-      <div class="diary-year-nav" aria-label="按年份跳转">
-        {years.map(year => <a href={`#year-${year}`}>{year}</a>)}
-      </div>
     </header>
 
-    <div class="diary-feed">
+    <div class="diary-filters" data-diary-filters>
+      <div class="diary-filter-row" role="group" aria-label="按年份筛选">
+        <button type="button" class="diary-filter-chip is-active" data-diary-year="" aria-pressed="true">全部时间</button>
+        {years.map(year => (
+          <button type="button" class="diary-filter-chip" data-diary-year={year} aria-pressed="false">{year} 年</button>
+        ))}
+      </div>
+      <div class="diary-filter-row" data-diary-month-row hidden role="group" aria-label="按月份筛选">
+        <button type="button" class="diary-filter-chip is-active" data-diary-month="" aria-pressed="true">全年</button>
+        {months.map(month => (
+          <button type="button" class="diary-filter-chip" data-diary-month={String(month)} aria-pressed="false">{month} 月</button>
+        ))}
+      </div>
+      <p class="diary-filter-status" data-diary-status role="status" aria-live="polite">
+        当前显示：全部时间 · 共 {entries.length} 篇
+      </p>
+    </div>
+
+    <div class="diary-feed" data-diary-feed>
       {entries.map(entry => (
-        <article class="diary-entry" id={`diary-${entry.entryDate}`}>
+        <article
+          class="diary-entry"
+          id={`diary-${entry.entryDate}`}
+          data-diary-entry
+          data-entry-date={entry.entryDate}
+        >
           <aside class="diary-entry__date" aria-label={entry.entryDate}>
             <strong>{entry.entryDate.slice(8, 10)}</strong>
             <span>{weekday(entry.entryDate)}</span>
@@ -47,9 +81,13 @@ const weekday = (date: string) => ['周日', '周一', '周二', '周三', '周�
           </aside>
           <div class="diary-entry__card">
             <div class="diary-entry__meta">
-              <span>{moodLabels[entry.mood] || '平静'}</span>
+              <span class="diary-entry__mood">
+                <i style={`background: ${moodColors[entry.mood] || '#8a7368'}`} aria-hidden="true"></i>
+                {moodLabels[entry.mood] || '平静'}
+              </span>
               <span>{weatherLabels[entry.weather] || '晴'}</span>
               {entry.location && <span>{entry.location}</span>}
+              {entry.createdAt && formatTime(entry.createdAt) && <span>{formatTime(entry.createdAt)}</span>}
             </div>
             <div class="article-prose article-prose--legacy" set:html={entry.html} />
             {entry.tags.length > 0 && (
@@ -60,6 +98,14 @@ const weekday = (date: string) => ['周日', '周一', '周二', '周三', '周�
           </div>
         </article>
       ))}
+      <div class="diary-empty" data-diary-empty hidden>
+        <h2>这个时间段没有记录</h2>
+        <p>换一个年份或月份看看。</p>
+      </div>
     </div>
   </section>
 </BaseLayout>
+
+<script>
+  import '../../scripts/secondary-pages.ts'
+</script>

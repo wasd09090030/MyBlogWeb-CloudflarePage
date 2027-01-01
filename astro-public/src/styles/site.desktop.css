@@ -616,6 +616,42 @@ body.site-dialog-open { overflow: hidden; }
   margin-inline: 0;
 }
 
+.archive-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--card-bg) 82%, transparent);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  backdrop-filter: blur(10px);
+}
+
+.archive-filter-bar p {
+  margin: 0;
+}
+
+.archive-filter-bar button {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--border-color-dark);
+  border-radius: 999px;
+  background: var(--card-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.archive-filter-bar button:hover {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
 .archive-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 16rem;
@@ -626,6 +662,37 @@ body.site-dialog-open { overflow: hidden; }
 .archive-timeline {
   display: grid;
   gap: 1.2rem;
+}
+
+.archive-timeline.is-updating,
+.diary-feed.is-updating {
+  animation: secondary-filter-in 0.24s ease both;
+}
+
+@keyframes secondary-filter-in {
+  from { opacity: 0.55; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.archive-empty,
+.diary-empty {
+  padding: 2.4rem 1.25rem;
+  border: 1px dashed var(--border-color-dark);
+  border-radius: 1rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.archive-empty h2,
+.diary-empty h2 {
+  margin: 0 0 0.35rem;
+  color: var(--text-primary);
+  font-size: 1.15rem;
+}
+
+.archive-empty p,
+.diary-empty p {
+  margin: 0;
 }
 
 .archive-month {
@@ -695,12 +762,22 @@ body.site-dialog-open { overflow: hidden; }
   padding: 1rem;
   border: 1px solid var(--border-color);
   border-radius: 0.9rem;
-  background: var(--card-bg);
+  background: color-mix(in srgb, var(--card-bg) 86%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.archive-tags__heading p {
+  margin: 0 0 0.2rem;
+  color: var(--accent-primary);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .archive-tags h2 {
-  margin: 0 0 0.65rem;
-  font-size: 0.9rem;
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
 }
 
 .archive-tags__cloud,
@@ -710,26 +787,81 @@ body.site-dialog-open { overflow: hidden; }
   gap: 0.4rem;
 }
 
-.archive-tags .tag-chip small {
+.archive-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.24rem 0.5rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: calc(0.72rem + var(--tag-weight, 0) * 0.28rem);
+  font-weight: 650;
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.archive-tag small {
+  color: var(--accent-primary);
+  font-size: 0.65rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.archive-tag:hover,
+.archive-tag.is-active {
+  border-color: color-mix(in srgb, var(--accent-primary) 45%, var(--border-color));
+  background: color-mix(in srgb, var(--accent-primary) 10%, transparent);
   color: var(--accent-primary);
 }
 
-.diary-year-nav {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-top: 1rem;
+.archive-tag.is-active {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-primary) 9%, transparent);
 }
 
-.diary-year-nav a {
-  padding: 0.3rem 0.65rem;
+.diary-filters {
+  display: grid;
+  max-width: 900px;
+  gap: 0.65rem;
+  margin: 0 auto 1.25rem;
+  padding: 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--card-bg) 84%, transparent);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(10px);
+}
+
+.diary-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.diary-filter-chip {
+  padding: 0.36rem 0.7rem;
   border: 1px solid var(--border-color);
   border-radius: 999px;
   background: var(--card-bg);
   color: var(--text-secondary);
-  font-size: 0.8rem;
-  text-decoration: none;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.diary-filter-chip:hover,
+.diary-filter-chip.is-active {
+  border-color: transparent;
+  background: var(--gradient-primary);
+  color: #fff;
+}
+
+.diary-filter-status {
+  margin: 0.1rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
 }
 
 .diary-feed {
@@ -795,6 +927,18 @@ body.site-dialog-open { overflow: hidden; }
   background: var(--bg-secondary);
 }
 
+.diary-entry__mood {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+}
+
+.diary-entry__mood i {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 999px;
+}
+
 .about-tags {
   margin-top: 1rem;
 }
@@ -832,6 +976,15 @@ body.site-dialog-open { overflow: hidden; }
   border: 1px solid var(--border-color);
   border-radius: 1.2rem;
   box-shadow: var(--shadow-card-hover);
+}
+
+.about-page[data-about-motion="on"] .about-avatar {
+  animation: about-avatar-float 6s ease-in-out infinite;
+}
+
+@keyframes about-avatar-float {
+  0%, 100% { transform: translateY(0) rotate(-0.4deg); }
+  50% { transform: translateY(-6px) rotate(0.4deg); }
 }
 
 .about-section {
@@ -1762,24 +1915,51 @@ body.site-dialog-open { overflow: hidden; }
 }
 
 .site-footer {
-  border-top: 1px solid var(--border-color);
-  background: var(--bg-secondary);
+  border-top: 1px solid color-mix(in srgb, var(--border-color) 80%, transparent);
+  background: color-mix(in srgb, var(--bg-secondary) 78%, transparent);
+  backdrop-filter: blur(16px);
 }
 
 .site-footer__inner {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-block: 1.5rem;
+  gap: 1rem 1.5rem;
+  padding-block: 1.35rem;
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: 0.82rem;
+}
+
+.site-footer__brand {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.site-footer__brand strong {
+  color: var(--text-primary);
+  font-size: 0.88rem;
+}
+
+.site-footer__nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 0.75rem;
 }
 
 .site-footer a {
   color: var(--text-primary);
   font-weight: 600;
   text-decoration: none;
+}
+
+.site-footer a:hover {
+  color: var(--accent-primary);
+}
+
+.site-footer__meta {
+  margin: 0;
+  white-space: nowrap;
 }
 
 .empty-state {

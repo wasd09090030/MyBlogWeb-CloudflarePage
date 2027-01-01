@@ -656,6 +656,8 @@ const main = async (): Promise<void> => {
     await galleryPage.goto(`${baseUrl}/gallery`, { waitUntil: 'domcontentloaded' })
     await galleryPage.waitForFunction(() => (document.querySelector('[data-gallery-status]')?.textContent || '').includes('2 张图片'))
 
+    assert.equal(await galleryPage.locator('[data-site-header]').count(), 0)
+    assert.equal(await galleryPage.locator('[data-site-footer]').count(), 0)
     const galleryHero = galleryPage.locator('[data-gallery-hero]')
     await galleryHero.waitFor({ state: 'visible' })
     for (const section of ['fade', 'preview', 'accordion', 'coverflow']) {
@@ -695,10 +697,19 @@ const main = async (): Promise<void> => {
     await galleryPage.keyboard.press('Escape')
     await galleryPage.waitForFunction(() => !document.querySelector('[data-gallery-lightbox]')?.hasAttribute('open'))
 
-    await galleryPage.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await galleryPage.evaluate(() => {
+      const spacer = document.createElement('div')
+      spacer.dataset.testSpacer = ''
+      spacer.style.height = '1800px'
+      document.querySelector('[data-gallery-root]')?.append(spacer)
+      window.scrollTo(0, document.body.scrollHeight)
+    })
     await galleryPage.waitForFunction(() => document.querySelector('[data-gallery-hero]')?.getAttribute('data-hero-visible') === 'false')
     assert.equal(await galleryHero.getAttribute('data-hero-auto'), 'none')
-    await galleryPage.evaluate(() => window.scrollTo(0, 0))
+    await galleryPage.evaluate(() => {
+      window.scrollTo(0, 0)
+      document.querySelector('[data-test-spacer]')?.remove()
+    })
     await galleryPage.waitForFunction(() => {
       const hero = document.querySelector('[data-gallery-hero]')
       return hero?.getAttribute('data-hero-visible') === 'true' && hero?.getAttribute('data-hero-auto') === 'fade'
@@ -814,6 +825,113 @@ const main = async (): Promise<void> => {
       []
     )
 
+    const archivePage = await context.newPage()
+    const archiveErrors = trackErrors(archivePage)
+    await archivePage.goto(`${baseUrl}/archive`, { waitUntil: 'domcontentloaded' })
+    const archiveTagButton = archivePage.locator('[data-archive-tag]').first()
+    await archiveTagButton.waitFor({ state: 'visible' })
+    assert.equal(await archiveTagButton.evaluate(element => element.tagName), 'BUTTON')
+    const archiveTag = await archiveTagButton.getAttribute('data-archive-tag')
+    assert.ok(archiveTag)
+    const archiveTagCount = Number((await archiveTagButton.locator('small').textContent())?.trim() || 0)
+    assert.ok(archiveTagCount > 0)
+    await archiveTagButton.click()
+    await archivePage.waitForFunction(tag => new URLSearchParams(window.location.search).get('tag') === tag, archiveTag)
+    await archivePage.waitForFunction(tag => {
+      const button = [...document.querySelectorAll<HTMLButtonElement>('[data-archive-tag]')]
+        .find(item => item.dataset.archiveTag === tag)
+      return button?.getAttribute('aria-pressed') === 'true'
+    }, archiveTag)
+    assert.ok((await archivePage.locator('[data-archive-status]').textContent() || '').includes(`#${archiveTag}`))
+    assert.equal(await archivePage.locator('[data-archive-entry]:visible').count(), archiveTagCount)
+    await archivePage.reload({ waitUntil: 'domcontentloaded' })
+    await archivePage.waitForFunction(tag => {
+      const button = [...document.querySelectorAll<HTMLButtonElement>('[data-archive-tag]')]
+        .find(item => item.dataset.archiveTag === tag)
+      return button?.getAttribute('aria-pressed') === 'true'
+    }, archiveTag)
+    assert.equal(await archivePage.locator('[data-archive-entry]:visible').count(), archiveTagCount)
+    await archivePage.locator('[data-archive-tag]').first().click()
+    await archivePage.waitForFunction(() => !new URLSearchParams(window.location.search).get('tag'))
+    assert.equal(await archivePage.locator('[data-archive-entry]:visible').count(), await archivePage.locator('[data-archive-entry]').count())
+    await archivePage.goBack({ waitUntil: 'domcontentloaded' })
+    await archivePage.waitForFunction(tag => new URLSearchParams(window.location.search).get('tag') === tag, archiveTag)
+    await archivePage.waitForFunction(tag => {
+      const button = [...document.querySelectorAll<HTMLButtonElement>('[data-archive-tag]')]
+        .find(item => item.dataset.archiveTag === tag)
+      return button?.getAttribute('aria-pressed') === 'true'
+    }, archiveTag)
+    await archivePage.locator('[data-archive-clear]').click()
+    await archivePage.waitForFunction(() => !new URLSearchParams(window.location.search).get('tag'))
+    assert.deepEqual(archiveErrors, [])
+    await archivePage.close()
+
+    const diaryPage = await context.newPage()
+    const diaryErrors = trackErrors(diaryPage)
+    await diaryPage.goto(`${baseUrl}/archive/diary`, { waitUntil: 'domcontentloaded' })
+    const firstYearButton = diaryPage.locator('[data-diary-year]:not([data-diary-year=""])').first()
+    await firstYearButton.waitFor({ state: 'visible' })
+    assert.equal(await firstYearButton.evaluate(element => element.tagName), 'BUTTON')
+    const selectedYear = await firstYearButton.getAttribute('data-diary-year')
+    assert.ok(selectedYear)
+    await firstYearButton.click()
+    await diaryPage.waitForFunction(year => new URLSearchParams(window.location.search).get('year') === year, selectedYear)
+    await diaryPage.locator('[data-diary-month-row]').waitFor({ state: 'visible' })
+    const firstMonthButton = diaryPage.locator('[data-diary-month]:not([data-diary-month=""]):visible').first()
+    await firstMonthButton.waitFor({ state: 'visible' })
+    const selectedMonth = await firstMonthButton.getAttribute('data-diary-month')
+    assert.ok(selectedMonth)
+    await firstMonthButton.click()
+    await diaryPage.waitForFunction(({ year, month }) => {
+      const params = new URLSearchParams(window.location.search)
+      return params.get('year') === year && params.get('month') === month
+    }, { year: selectedYear!, month: selectedMonth! })
+    const expectedPrefix = `${selectedYear}-${selectedMonth!.padStart(2, '0')}`
+    const diaryVisibleCount = await diaryPage.locator('[data-diary-entry]:visible').count()
+    assert.ok(diaryVisibleCount > 0)
+    assert.match(await diaryPage.locator('[data-diary-status]').textContent() || '', new RegExp(`${selectedYear}年${selectedMonth}月`))
+    const diaryVisibleDates = await diaryPage.locator('[data-diary-entry]:visible').evaluateAll(elements => (
+      elements.map(element => element.getAttribute('data-entry-date') || '')
+    ))
+    assert.ok(diaryVisibleDates.every(date => date.startsWith(expectedPrefix)))
+    await diaryPage.goBack({ waitUntil: 'domcontentloaded' })
+    await diaryPage.waitForFunction(year => {
+      const params = new URLSearchParams(window.location.search)
+      return params.get('year') === year && !params.get('month')
+    }, selectedYear)
+    assert.match(await diaryPage.locator('[data-diary-status]').textContent() || '', /年 · 共 \d+ 篇/)
+    await diaryPage.locator('[data-diary-year=""]').click()
+    await diaryPage.waitForFunction(() => !new URLSearchParams(window.location.search).get('year'))
+    assert.equal(await diaryPage.locator('[data-diary-entry]:visible').count(), await diaryPage.locator('[data-diary-entry]').count())
+    await diaryPage.goto(`${baseUrl}/archive/diary?year=1999&month=2`, { waitUntil: 'domcontentloaded' })
+    await diaryPage.waitForFunction(() => (document.querySelector('[data-diary-status]')?.textContent || '').includes('共 0 篇'))
+    assert.equal(await diaryPage.locator('[data-diary-empty]').isVisible(), true)
+    assert.deepEqual(diaryErrors, [])
+    await diaryPage.close()
+
+    const aboutPage = await context.newPage()
+    const aboutErrors = trackErrors(aboutPage)
+    await aboutPage.goto(`${baseUrl}/about`, { waitUntil: 'domcontentloaded' })
+    assert.ok(await aboutPage.locator('[data-about-reveal]').count() >= 5)
+    await aboutPage.waitForFunction(() => document.querySelector('[data-about-page]')?.getAttribute('data-about-motion') === 'on')
+    assert.match(await aboutPage.locator('[data-about-avatar]').evaluate(image => getComputedStyle(image).animationName), /about-avatar-float/)
+    assert.ok(await aboutPage.locator('[data-site-footer] .site-footer__nav a').count() >= 8)
+    assert.equal(await aboutPage.locator('[data-site-footer] .site-footer__nav a[href="/sitemap-index.xml"]').count(), 1)
+    assert.match(await aboutPage.locator('[data-site-footer]').evaluate(element => getComputedStyle(element).backdropFilter), /blur/) 
+    await aboutPage.emulateMedia({ reducedMotion: 'reduce' })
+    await aboutPage.reload({ waitUntil: 'load' })
+    assert.equal(await aboutPage.locator('[data-about-page]').getAttribute('data-about-motion'), null)
+    assert.deepEqual(aboutErrors, [])
+    await aboutPage.close()
+
+    const noJsContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } })
+    await installRoutes(noJsContext, port)
+    const noJsAboutPage = await noJsContext.newPage()
+    await noJsAboutPage.goto(`${baseUrl}/about`, { waitUntil: 'domcontentloaded' })
+    assert.equal(await noJsAboutPage.locator('[data-about-reveal]').first().isVisible(), true)
+    assert.equal(await noJsAboutPage.locator('[data-about-reveal]').first().evaluate(element => getComputedStyle(element).opacity), '1')
+    await noJsContext.close()
+
     const gamesPage = await context.newPage()
     const gamesErrors = trackErrors(gamesPage)
     await gamesPage.goto(`${baseUrl}/games`, { waitUntil: 'domcontentloaded' })
@@ -826,7 +944,8 @@ const main = async (): Promise<void> => {
       checks: [
         'star-rating', 'steps', 'image-comparison', 'typewriter', 'github-card', 'spoiler',
         'collapse', 'tabs', 'code-playground', 'image-lightbox', 'web-embed', 'mobile-overflow',
-        'home-search', 'article-mermaid-comments', 'gallery', 'games'
+        'theme-atmosphere', 'navigation-search', 'home-welcome', 'home-browser',
+        'article-reading', 'gallery-hero-lightbox', 'archive-diary-filters', 'about-motion', 'games'
       ]
     }, null, 2))
   } catch (error) {

@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content'
 
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import { buildArticlePath, formatArticleDate } from '../../lib/article-routes.ts'
+import { getTagFrequencyWeight } from '../../lib/secondary-filters.ts'
 
 const articles = (await getCollection('articles'))
   .map(entry => entry.data)
@@ -21,24 +22,34 @@ for (const article of articles) {
   for (const tag of article.tags) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1)
 }
 const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
+const maxTagCount = tags[0]?.[1] || 1
 ---
 
 <BaseLayout title="文章归档" description="按时间浏览 WyrmKk 的全部文章与标签。">
-  <section class="archive-page">
+  <section class="archive-page" data-archive-page data-total-count={articles.length}>
     <header class="page-hero">
       <p class="home-hero__eyebrow">Archive · Timeline</p>
       <h1>文章归档</h1>
       <p>按时间线浏览全部 {articles.length} 篇文章。</p>
     </header>
 
+    <div class="archive-filter-bar" data-archive-filter-bar>
+      <p data-archive-status role="status" aria-live="polite">全部文章 · {articles.length} 篇</p>
+      <button type="button" data-archive-clear hidden>清除筛选</button>
+    </div>
+
     <div class="archive-layout">
-      <div class="archive-timeline">
+      <div class="archive-timeline" data-archive-timeline>
         {[...monthGroups.entries()].map(([month, entries]) => (
-          <section class="archive-month">
+          <section class="archive-month" data-archive-month>
             <h2>{month === 'unknown' ? '未知时间' : month.replace('-', ' 年 ') + ' 月'}</h2>
             <div class="archive-month__articles">
               {entries.map(article => (
-                <article class="archive-entry">
+                <article
+                  class="archive-entry"
+                  data-archive-entry
+                  data-entry-tags={JSON.stringify(article.tags)}
+                >
                   <time datetime={formatArticleDate(article.createdAt || article.updatedAt)}>
                     {formatArticleDate(article.createdAt || article.updatedAt).slice(8, 10) || '—'}
                   </time>
@@ -51,16 +62,36 @@ const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeC
             </div>
           </section>
         ))}
+        <div class="archive-empty" data-archive-empty hidden>
+          <h2>没有找到相关文章</h2>
+          <p>可以清除标签筛选，回到完整时间线。</p>
+        </div>
       </div>
 
       <aside class="archive-tags" aria-label="文章标签">
-        <h2>标签</h2>
+        <div class="archive-tags__heading">
+          <p>Tags · 专栏标签</p>
+          <h2>按标签浏览</h2>
+        </div>
         <div class="archive-tags__cloud">
           {tags.map(([tag, count]) => (
-            <span class="tag-chip">#{tag} <small>{count}</small></span>
+            <button
+              class="archive-tag"
+              type="button"
+              data-archive-tag={tag}
+              aria-pressed="false"
+              style={`--tag-weight: ${getTagFrequencyWeight(count, maxTagCount).toFixed(3)}`}
+            >
+              <span>#{tag}</span>
+              <small>{count}</small>
+            </button>
           ))}
         </div>
       </aside>
     </div>
   </section>
 </BaseLayout>
+
+<script>
+  import '../../scripts/secondary-pages.ts'
+</script>

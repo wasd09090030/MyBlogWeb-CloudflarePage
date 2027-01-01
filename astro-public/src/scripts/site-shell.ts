@@ -200,3 +200,25 @@ document.addEventListener('click', (event) => {
   routeProgress?.classList.add('is-active')
 })
 window.addEventListener('pageshow', () => routeProgress?.classList.remove('is-active'))
+
+const syncPageVisibility = () => {
+  document.documentElement.dataset.pageVisibility = document.hidden ? 'hidden' : 'visible'
+}
+document.addEventListener('visibilitychange', syncPageVisibility)
+syncPageVisibility()
+
+const prefetchedPaths = new Set<string>()
+const prefetchArticleLink = (target: EventTarget | null) => {
+  const link = (target as HTMLElement | null)?.closest<HTMLAnchorElement>('a[href]')
+  if (!link || link.target === '_blank' || link.hasAttribute('download')) return
+  const destination = new URL(link.href, window.location.href)
+  if (destination.origin !== window.location.origin || !destination.pathname.startsWith('/article/')) return
+  if (prefetchedPaths.has(destination.pathname)) return
+  prefetchedPaths.add(destination.pathname)
+  const prefetch = document.createElement('link')
+  prefetch.rel = 'prefetch'
+  prefetch.href = destination.href
+  document.head.append(prefetch)
+}
+document.addEventListener('pointerover', event => prefetchArticleLink(event.target), { passive: true })
+document.addEventListener('focusin', event => prefetchArticleLink(event.target))

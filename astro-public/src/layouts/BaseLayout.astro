@@ -18,6 +18,7 @@ interface Props {
   modifiedTime?: string
   noindex?: boolean
   preloadWelcomeImage?: boolean
+  hideSiteChrome?: boolean
   jsonLd?: Record<string, unknown> | Record<string, unknown>[]
 }
 
@@ -31,6 +32,7 @@ const {
   modifiedTime,
   noindex = false,
   preloadWelcomeImage = false,
+  hideSiteChrome = false,
   jsonLd
 } = Astro.props
 
@@ -116,8 +118,9 @@ const isCurrent = (href: string) => href === '/'
     <SiteAtmosphere />
     <SiteQuickActions isHome={isHome} />
 
-    <header class="site-header" data-site-header>
-      <div class="site-header__inner">
+    {!hideSiteChrome && (
+      <header class="site-header" data-site-header>
+        <div class="site-header__inner">
         <a class="site-brand" href="/" aria-label={`${SITE_NAME} 首页`}>
           <img class="site-brand__logo" src="/icon/logo.webp" alt="" width="72" height="36" />
           <span>{SITE_NAME}</span>
@@ -139,22 +142,33 @@ const isCurrent = (href: string) => href === '/'
         <button class="site-menu-toggle" type="button" data-menu-open aria-label="打开导航菜单">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
         </button>
-      </div>
-    </header>
+        </div>
+      </header>
+    )}
 
-    <SiteMobileNav items={navItems} currentPath={currentPath} />
-    <SiteSearchDialog />
+    {!hideSiteChrome && <SiteMobileNav items={navItems} currentPath={currentPath} />}
+    {!hideSiteChrome && <SiteSearchDialog />}
 
     <main class="site-main">
       <slot />
     </main>
 
-    <footer class="site-footer" data-site-footer>
-      <div class="site-footer__inner">
-        <span>© {new Date().getFullYear()} {SITE_NAME}</span>
-        <span>Astro static content site</span>
-      </div>
-    </footer>
+    {!hideSiteChrome && (
+      <footer class="site-footer" data-site-footer>
+        <div class="site-footer__inner">
+          <div class="site-footer__brand">
+            <strong>© {new Date().getFullYear()} {SITE_NAME}</strong>
+            <span>记录代码、游戏与生活。</span>
+          </div>
+          <nav class="site-footer__nav" aria-label="页脚导航">
+            {navItems.map(item => <a href={item.href}>{item.label}</a>)}
+            <a href="/sitemap-index.xml">站点地图</a>
+            <a href="https://github.com/wasd09090030" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </nav>
+          <p class="site-footer__meta">Astro static content site</p>
+        </div>
+      </footer>
+    )}
 
     <script>
       import '../scripts/site-shell.ts'

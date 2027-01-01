@@ -5,7 +5,7 @@
 .home-browser__layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 18rem;
-  align-items: start;
+  align-items: stretch;
   gap: 1.35rem;
 }
 

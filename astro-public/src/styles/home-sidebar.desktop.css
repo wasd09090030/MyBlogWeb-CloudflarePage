@@ -1,5 +1,6 @@
 .home-sidebar {
   min-width: 0;
+  align-self: stretch;
 }
 
 .home-sidebar__sticky {

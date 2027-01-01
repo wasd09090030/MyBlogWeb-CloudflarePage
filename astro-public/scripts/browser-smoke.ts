@@ -736,6 +736,20 @@ const main = async (): Promise<void> => {
     const homeSidebar = sidebarPage.locator('[data-home-sidebar]')
     assert.equal(await homeSidebar.isVisible(), true)
     assert.equal(await homeSidebar.locator('.home-sidebar__category').count(), 5)
+    await sidebarPage.evaluate(() => window.scrollTo(0, 1400))
+    await sidebarPage.waitForFunction(() => window.scrollY > 1000)
+    const pinnedSidebarTop = await homeSidebar.locator('.home-sidebar__sticky').evaluate(element => element.getBoundingClientRect().top)
+    assert.ok(pinnedSidebarTop >= 94 && pinnedSidebarTop <= 98, `sidebar must stay pinned while scrolling, got top ${pinnedSidebarTop}`)
+    await sidebarPage.evaluate(() => {
+      const layout = document.querySelector<HTMLElement>('.home-browser__layout')!
+      const bottom = layout.getBoundingClientRect().bottom + window.scrollY
+      window.scrollTo(0, Math.max(0, bottom - window.innerHeight + 80))
+    })
+    await sidebarPage.waitForFunction(() => {
+      const sticky = document.querySelector('.home-sidebar__sticky')!.getBoundingClientRect()
+      const aside = document.querySelector('[data-home-sidebar]')!.getBoundingClientRect()
+      return sticky.bottom <= aside.bottom + 1
+    })
     const sidebarStudyLink = homeSidebar.locator('[data-home-sidebar-category="study"]')
     await sidebarStudyLink.click()
     await sidebarPage.waitForFunction(() => new URLSearchParams(location.search).get('category') === 'study')

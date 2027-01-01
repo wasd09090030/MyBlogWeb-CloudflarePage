@@ -66,9 +66,28 @@ Collapsed **body**
   assert.match(result.html, /<figure[^>]*class="content-image(?:\s|")/)
   assert.match(result.html, /max-width:800px/)
   assert.match(result.html, /height:600px/)
+  assert.match(result.html, /data-image-frame/)
+  assert.match(result.html, /aspect-ratio:800\/600/)
   assert.match(result.html, /data-zoomable/)
   assert.match(result.html, /data-content-embed/)
   assert.match(result.html, /youtube-nocookie\.com/)
+})
+
+test('wraps markdown images in stable frames and keeps explicit dimensions', async () => {
+  const markdownImage = await renderArticleMarkdown('![正文图片](/content/example.webp)')
+  assert.match(markdownImage.html, /data-content-image/)
+  assert.match(markdownImage.html, /data-image-frame/)
+  assert.match(markdownImage.html, /data-zoomable/)
+  assert.match(markdownImage.html, /aspect-ratio:4\/3/)
+  assert.match(markdownImage.html, /content-image__fallback/)
+
+  const sizedImage = await renderArticleMarkdown('<img src="/content/sized.webp" alt="尺寸图片" width="1200" height="800">')
+  assert.match(sizedImage.html, /aspect-ratio:1200\/800/)
+  assert.match(sizedImage.html, /content-image__fallback/)
+
+  const linkedImage = await renderArticleMarkdown('[![链接图片](/content/linked.webp)](https://example.com)')
+  assert.match(linkedImage.html, /data-image-frame/)
+  assert.doesNotMatch(linkedImage.html, /data-zoomable/)
 })
 
 test('sanitizes active HTML while preserving code samples', async () => {
@@ -255,6 +274,7 @@ test('renders image comparison with a keyboard-accessible slider and labels', as
 ::`)
 
   assert.match(result.html, /data-content-image-comparison/)
+  assert.doesNotMatch(result.html, /content-image__frame/)
   assert.match(result.html, /data-comparison-position="50"/)
   assert.match(result.html, /role="slider"/)
   assert.match(result.html, /aria-valuenow="50"/)

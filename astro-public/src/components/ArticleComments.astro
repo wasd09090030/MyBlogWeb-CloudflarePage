@@ -169,6 +169,7 @@ const { articleId, apiBase } = Astro.props
       const initialLikes = Number(comment.likes) || 0
       like.textContent = `赞 ${initialLikes}`
       like.addEventListener('click', async () => {
+        const previousLikes = Number(comment.likes) || 0
         like.disabled = true
         if (likeStatus) likeStatus.textContent = ''
         try {
@@ -178,8 +179,8 @@ const { articleId, apiBase } = Astro.props
           comment.likes = Number(updated.likes) || 0
           like.textContent = `赞 ${comment.likes}`
         } catch {
-          comment.likes = initialLikes
-          like.textContent = `赞 ${initialLikes}`
+          comment.likes = previousLikes
+          like.textContent = `赞 ${previousLikes}`
           if (likeStatus) likeStatus.textContent = '点赞失败，请稍后重试'
         } finally {
           like.disabled = false

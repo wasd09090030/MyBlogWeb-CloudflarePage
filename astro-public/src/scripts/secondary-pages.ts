@@ -186,13 +186,19 @@ const initAbout = () => {
   const revealItems = [...root.querySelectorAll<HTMLElement>('[data-about-reveal]')]
   window.requestAnimationFrame(() => {
     revealItems.forEach((item, index) => {
+      const avatarReveal = item.hasAttribute('data-about-avatar-reveal')
       const animation = item.animate(
-        [
-          { opacity: 0, transform: 'translateY(12px)' },
-          { opacity: 1, transform: 'translateY(0)' }
-        ],
+        avatarReveal
+          ? [
+              { opacity: 0, transform: 'translateY(18px) scale(0.94) rotate(-2deg)' },
+              { opacity: 1, transform: 'translateY(0) scale(1) rotate(0deg)' }
+            ]
+          : [
+              { opacity: 0, transform: 'translateY(12px)' },
+              { opacity: 1, transform: 'translateY(0)' }
+            ],
         {
-          duration: 520,
+          duration: avatarReveal ? 620 : 520,
           delay: Math.min(index, 12) * 45,
           easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
           fill: 'both'

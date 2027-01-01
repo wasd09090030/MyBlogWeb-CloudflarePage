@@ -139,9 +139,17 @@
     order: 2;
   }
 
+  .page-hero--split > .about-avatar-stage {
+    order: 1;
+  }
+
   .page-hero--split .about-tags,
   .page-hero--split .about-actions {
     justify-content: center;
+  }
+
+  .page-hero--split .about-stats {
+    margin-inline: auto;
   }
 
   .about-avatar {

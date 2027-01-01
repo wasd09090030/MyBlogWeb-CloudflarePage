@@ -63,7 +63,10 @@ console.log(6 * 7)
 ::
 
 ::web-embed{url="https://www.bilibili.com/video/BV1woZjBaE9U" aspectRatio="16/9"}
-::`
+::
+
+![正文回退图片](/content-slow.webp)
+`
 
 const githubFixture = {
   full_name: 'vuejs/core',
@@ -124,6 +127,7 @@ const configuredHeroFixture = {
 let commentListRequests = 0
 let galleryHeroMode: 'configured' | 'empty' = 'configured'
 let galleryFailNext = false
+let commentLikeShouldFail = false
 
 const steamOverviewFixture = {
   status: 'ok',
@@ -254,6 +258,10 @@ const installRoutes = async (context: Awaited<ReturnType<Browser['newContext']>>
   await context.route('**/*', async (route) => {
     const request = route.request()
     const url = new URL(request.url())
+    if (url.pathname === '/content-slow.webp') {
+      await new Promise(resolve => setTimeout(resolve, 500))
+      return route.fulfill({ status: 200, contentType: 'image/png', body: 'invalid image data' })
+    }
     if (url.hostname === '127.0.0.1' && url.port === String(port)) {
       if (!url.pathname.startsWith('/api/')) return route.continue()
       if (url.pathname === '/api/gallery') {
@@ -290,7 +298,10 @@ const installRoutes = async (context: Awaited<ReturnType<Browser['newContext']>>
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(comments) })
       }
       if (url.pathname === '/api/comments/1/like') {
-        return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"like failed"}' })
+        if (commentLikeShouldFail) {
+          return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"like failed"}' })
+        }
+        return route.fulfill({ status: 200, contentType: 'application/json', body: '{"likes":3}' })
       }
       if (url.pathname === '/api/comments' && request.method() === 'POST') {
         const payload = request.postDataJSON() as { content?: string } | null
@@ -372,6 +383,12 @@ const main = async (): Promise<void> => {
     const componentErrors = trackErrors(componentPage)
     await componentPage.goto(`${baseUrl}/__component-smoke.html`, { waitUntil: 'domcontentloaded' })
 
+    const slowContentFrame = componentPage.locator('[data-image-frame]:has(img[src="/content-slow.webp"])')
+    assert.equal(await slowContentFrame.count(), 1)
+    const slowContentBefore = await slowContentFrame.boundingBox()
+    assert.ok(slowContentBefore)
+    assert.ok(Math.abs(slowContentBefore!.width / slowContentBefore!.height - 4 / 3) < 0.08)
+
     const rating = componentPage.locator('[data-content-star-rating]')
     assert.equal(await rating.getAttribute('data-rating'), '3.5')
     await rating.locator('[data-star-input="1"]').focus()
@@ -435,10 +452,20 @@ const main = async (): Promise<void> => {
     await componentPage.locator('[data-playground-run]').click()
     await componentPage.waitForFunction(() => document.querySelector('[data-playground-output]')?.textContent?.includes('42'))
 
-    await componentPage.locator('[data-content-image][data-zoomable] img').click()
+    await componentPage.locator('[data-content-image][data-zoomable] img[alt="灯箱测试"]').click()
     assert.equal(await componentPage.locator('dialog.content-lightbox').getAttribute('open'), '')
     await componentPage.keyboard.press('Escape')
     await componentPage.waitForFunction(() => !document.querySelector('dialog.content-lightbox')?.hasAttribute('open'))
+
+    await componentPage.waitForFunction(() => (
+      document.querySelector<HTMLImageElement>('img[src="/content-slow.webp"]')
+        ?.closest('[data-image-frame]')
+        ?.getAttribute('data-image-state') === 'error'
+    ))
+    const slowContentAfter = await slowContentFrame.boundingBox()
+    assert.ok(slowContentAfter)
+    assert.ok(Math.abs(slowContentAfter!.height - slowContentBefore!.height) <= 1)
+    assert.equal(await slowContentFrame.locator('.content-image__fallback').isVisible(), true)
 
     assert.equal(await componentPage.locator('.content-embed iframe').count(), 1)
     assert.match((await componentPage.locator('.content-embed iframe').getAttribute('src')) || '', /player\.bilibili\.com/)
@@ -544,10 +571,9 @@ const main = async (): Promise<void> => {
     assert.equal(await homePage.locator('[data-home-card]:visible').count(), 0)
 
     const failedImage = homePage.locator('[data-image-frame][data-image-state="loaded"] img').first()
-    if (await failedImage.count()) {
-      await failedImage.evaluate((image) => { (image as HTMLImageElement).src = 'data:image/png;base64,AAAA' })
-      await homePage.waitForFunction(() => document.querySelector('[data-image-frame][data-image-state="error"]'))
-    }
+    assert.ok(await failedImage.count() > 0, 'home page must render at least one loaded image frame')
+    await failedImage.evaluate((image) => { (image as HTMLImageElement).src = 'data:image/png;base64,AAAA' })
+    await homePage.waitForFunction(() => document.querySelector('[data-image-frame][data-image-state="error"]'))
     assert.deepEqual(homeErrors, [])
 
     const mobileHomePage = await context.newPage()
@@ -633,10 +659,17 @@ const main = async (): Promise<void> => {
 
     const likeButton = articlePage.locator('[data-comment-like]')
     assert.equal((await likeButton.textContent())?.trim(), '赞 2')
+    commentLikeShouldFail = false
     await likeButton.click()
     await articlePage.waitForFunction(() => {
       const button = document.querySelector<HTMLButtonElement>('[data-comment-like]')
-      return button && !button.disabled && button.textContent?.trim() === '赞 2'
+      return button && !button.disabled && button.textContent?.trim() === '赞 3'
+    })
+    commentLikeShouldFail = true
+    await likeButton.click()
+    await articlePage.waitForFunction(() => {
+      const button = document.querySelector<HTMLButtonElement>('[data-comment-like]')
+      return button && !button.disabled && button.textContent?.trim() === '赞 3'
     })
     assert.equal(await articlePage.locator('[data-comments-like-status]').textContent(), '点赞失败，请稍后重试')
 
@@ -687,8 +720,18 @@ const main = async (): Promise<void> => {
 
     await galleryPage.locator('[data-coverflow-item]').first().focus()
     await galleryPage.waitForFunction(() => document.querySelector('[data-gallery-hero]')?.getAttribute('data-hero-auto') === 'coverflow')
+    const coverflowPanel = galleryPage.locator('[data-hero-panel="coverflow"]')
+    await coverflowPanel.hover()
+    await galleryPage.locator('[data-coverflow-item]').first().focus()
+    await galleryPage.mouse.move(5, 5)
+    assert.equal(await galleryHero.getAttribute('data-hero-auto'), 'coverflow')
+    const accordionPanel = galleryPage.locator('[data-hero-panel="accordion"]')
+    await accordionPanel.scrollIntoViewIfNeeded()
+    await accordionPanel.hover()
     await galleryPage.locator('[data-accordion-item]').first().focus()
     await galleryPage.waitForFunction(() => document.querySelector('[data-gallery-hero]')?.getAttribute('data-hero-auto') === 'accordion')
+    await galleryPage.mouse.move(5, 5)
+    assert.equal(await galleryHero.getAttribute('data-hero-auto'), 'accordion')
     await galleryPage.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
     await galleryPage.waitForFunction(() => document.querySelector('[data-gallery-hero]')?.getAttribute('data-hero-auto') === 'fade')
 
@@ -714,6 +757,17 @@ const main = async (): Promise<void> => {
       const hero = document.querySelector('[data-gallery-hero]')
       return hero?.getAttribute('data-hero-visible') === 'true' && hero?.getAttribute('data-hero-auto') === 'fade'
     })
+
+    await galleryPage.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await galleryPage.waitForFunction(() => document.querySelector('[data-gallery-hero]')?.getAttribute('data-hero-auto') === 'none')
+    await galleryPage.evaluate(() => {
+      Reflect.deleteProperty(document, 'hidden')
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await galleryPage.waitForFunction(() => document.querySelector('[data-gallery-hero]')?.getAttribute('data-hero-auto') === 'fade')
 
     const rail = galleryPage.locator('[data-gallery-rail]')
     await rail.scrollIntoViewIfNeeded()
@@ -782,6 +836,13 @@ const main = async (): Promise<void> => {
 
     const gameTab = galleryPage.locator('[data-gallery-tab="game"]')
     await gameTab.scrollIntoViewIfNeeded()
+    await galleryPage.evaluate(() => {
+      document.querySelector<HTMLButtonElement>('[data-gallery-tab="game"]')?.click()
+      document.querySelector<HTMLButtonElement>('[data-gallery-tab="artwork"]')?.click()
+    })
+    await galleryPage.waitForTimeout(220)
+    assert.equal(await galleryPage.locator('[data-gallery-archive]').getAttribute('data-active-tag'), 'artwork')
+    assert.equal(await galleryPage.locator('[data-gallery-tab="artwork"]').getAttribute('aria-selected'), 'true')
     await gameTab.click()
     await galleryPage.waitForFunction(() => (document.querySelector('[data-gallery-status]')?.textContent || '').includes('1 张图片'))
     await galleryPage.waitForFunction(() => document.querySelector('[data-gallery-timeline]')?.getAttribute('data-transition') === 'entering')
@@ -912,15 +973,19 @@ const main = async (): Promise<void> => {
     const aboutPage = await context.newPage()
     const aboutErrors = trackErrors(aboutPage)
     await aboutPage.goto(`${baseUrl}/about`, { waitUntil: 'domcontentloaded' })
-    assert.ok(await aboutPage.locator('[data-about-reveal]').count() >= 5)
+    assert.ok(await aboutPage.locator('[data-about-reveal]').count() >= 9)
+    assert.equal(await aboutPage.locator('[data-about-stat]').count(), 3)
+    assert.equal(await aboutPage.locator('[data-about-avatar-reveal]').count(), 1)
     await aboutPage.waitForFunction(() => document.querySelector('[data-about-page]')?.getAttribute('data-about-motion') === 'on')
     assert.match(await aboutPage.locator('[data-about-avatar]').evaluate(image => getComputedStyle(image).animationName), /about-avatar-float/)
     assert.ok(await aboutPage.locator('[data-site-footer] .site-footer__nav a').count() >= 8)
     assert.equal(await aboutPage.locator('[data-site-footer] .site-footer__nav a[href="/sitemap-index.xml"]').count(), 1)
-    assert.match(await aboutPage.locator('[data-site-footer]').evaluate(element => getComputedStyle(element).backdropFilter), /blur/) 
+    assert.match(await aboutPage.locator('[data-site-footer]').evaluate(element => getComputedStyle(element).backdropFilter), /blur/)
     await aboutPage.emulateMedia({ reducedMotion: 'reduce' })
     await aboutPage.reload({ waitUntil: 'load' })
     assert.equal(await aboutPage.locator('[data-about-page]').getAttribute('data-about-motion'), null)
+    assert.equal(await aboutPage.locator('[data-about-avatar]').evaluate(image => getComputedStyle(image).animationName), 'none')
+    assert.equal(await aboutPage.locator('[data-about-reveal]').first().evaluate(element => getComputedStyle(element).opacity), '1')
     assert.deepEqual(aboutErrors, [])
     await aboutPage.close()
 
@@ -930,6 +995,12 @@ const main = async (): Promise<void> => {
     await noJsAboutPage.goto(`${baseUrl}/about`, { waitUntil: 'domcontentloaded' })
     assert.equal(await noJsAboutPage.locator('[data-about-reveal]').first().isVisible(), true)
     assert.equal(await noJsAboutPage.locator('[data-about-reveal]').first().evaluate(element => getComputedStyle(element).opacity), '1')
+    assert.equal(await noJsAboutPage.locator('[data-about-stat]').count(), 3)
+    const noJsHomePage = await noJsContext.newPage()
+    await noJsHomePage.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' })
+    const noJsHomeImage = noJsHomePage.locator('[data-image-frame] img').first()
+    assert.ok(await noJsHomeImage.count() > 0, 'home page must render cover images without JavaScript')
+    assert.equal(await noJsHomeImage.evaluate(image => getComputedStyle(image).opacity), '1')
     await noJsContext.close()
 
     const gamesPage = await context.newPage()

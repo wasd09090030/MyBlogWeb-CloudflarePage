@@ -164,6 +164,20 @@ const normalizeCssLength = (value: unknown): string => {
   return /^\d+(?:\.\d+)?(?:px|%|rem|em|vw|vh)$/i.test(raw) ? raw : ''
 }
 
+const toPositivePixels = (value: unknown): number | null => {
+  if (typeof value === 'number') return Number.isFinite(value) && value > 0 ? value : null
+  const match = /^(\d+(?:\.\d+)?)(?:px)?$/i.exec(asString(value).trim())
+  if (!match) return null
+  const parsed = Number(match[1])
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null
+}
+
+const getContentImageAspectRatio = (width: unknown, height: unknown): string => {
+  const widthPixels = toPositivePixels(width)
+  const heightPixels = toPositivePixels(height)
+  return widthPixels && heightPixels ? `${widthPixels}/${heightPixels}` : '4/3'
+}
+
 const normalizeAspectRatio = (value: unknown, fallback = '16/9'): string => {
   const raw = asString(value, fallback).replace(/\s+/g, '')
   const match = /^(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/.exec(raw)
@@ -315,8 +329,13 @@ const renderImageEnhanced: ComponentRenderer = (node) => {
   const caption = asString(readProp(attrs, 'caption'))
   const alt = asString(readProp(attrs, 'alt'), caption)
   const title = asString(readProp(attrs, 'title'))
-  const width = normalizeCssLength(readProp(attrs, 'width'))
-  const height = normalizeCssLength(readProp(attrs, 'height'))
+  const rawWidth = readProp(attrs, 'width')
+  const rawHeight = readProp(attrs, 'height')
+  const width = normalizeCssLength(rawWidth)
+  const height = normalizeCssLength(rawHeight)
+  const widthPixels = toPositivePixels(rawWidth)
+  const heightPixels = toPositivePixels(rawHeight)
+  const aspectRatio = getContentImageAspectRatio(rawWidth, rawHeight)
   const rawAlign = asString(readProp(attrs, 'align'), 'center').toLowerCase()
   const align = ['left', 'center', 'right'].includes(rawAlign) ? rawAlign : 'center'
   const shadow = asBoolean(readProp(attrs, 'shadow'), false)
@@ -335,8 +354,9 @@ const renderImageEnhanced: ComponentRenderer = (node) => {
   const captionText = caption || alt
   const captionHtml = captionText ? `<figcaption class="content-image__caption">${escapeHtml(captionText)}</figcaption>` : ''
   const titleAttr = title ? ` title="${escapeHtml(title)}"` : ''
+  const dimensionAttrs = widthPixels && heightPixels ? ` width="${widthPixels}" height="${heightPixels}"` : ''
 
-  return `<figure class="${classes}" data-content-image${zoomable ? ' data-zoomable' : ''}${style ? ` style="${style}"` : ''}><div class="content-image__frame"><img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${titleAttr} loading="${lazy ? 'lazy' : 'eager'}" decoding="async"></div>${captionHtml}</figure>`
+  return `<figure class="${classes}" data-content-image${zoomable ? ' data-zoomable' : ''}${style ? ` style="${style}"` : ''}><div class="content-image__frame" data-image-frame style="aspect-ratio:${aspectRatio}"><img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${titleAttr}${dimensionAttrs} loading="${lazy ? 'lazy' : 'eager'}" decoding="async"><span class="content-image__fallback" aria-hidden="true">图片加载失败</span></div>${captionHtml}</figure>`
 }
 
 const platformEmbedUrl = (platformValue: unknown, vidValue: unknown): string => {
@@ -642,6 +662,129 @@ const createMermaidWrapper = (variant: MermaidVariant): Element => ({
   ]
 })
 
+const readHtmlTag = (token: string): { closing: boolean; name: string; selfClosing: boolean } | null => {
+  const closing = /^<\/([a-z0-9-]+)/i.exec(token)
+  if (closing) return { closing: true, name: closing[1].toLowerCase(), selfClosing: false }
+  const opening = /^<([a-z0-9-]+)/i.exec(token)
+  if (!opening) return null
+  return {
+    closing: false,
+    name: opening[1].toLowerCase(),
+    selfClosing: /\/>$/.test(token)
+  }
+}
+
+const readHtmlAttribute = (tag: string, name: string): string => {
+  const match = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag)
+  return match?.[1] ?? match?.[2] ?? match?.[3] ?? ''
+}
+
+const isImageFrameTag = (tag: string): boolean => (
+  /\bdata-image-frame(?:\s|>|=)/i.test(tag)
+  || /\bclass\s*=\s*(?:"[^"]*\bcontent-image__frame\b[^"]*"|'[^']*\bcontent-image__frame\b[^']*')/i.test(tag)
+)
+
+const createImageFrameMarkup = (
+  ratio: string,
+  open: boolean,
+  zoomable = true
+): string => {
+  if (!open) {
+    return '<span class="content-image__fallback" aria-hidden="true">图片加载失败</span></span></span>'
+  }
+  return `<span class="content-image content-image--align-center content-image--inline" data-content-image${zoomable ? ' data-zoomable' : ''}><span class="content-image__frame content-image__frame--inline" data-image-frame style="aspect-ratio:${ratio}">`
+}
+
+const VOID_HTML_TAGS = new Set([
+  'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'
+])
+
+const shouldWrapBodyImage = (
+  stack: Array<{ name: string; imageFrame: boolean; comparison: boolean }>
+): boolean => {
+  if (stack.some(item => item.imageFrame || item.comparison)) return false
+  const parent = stack[stack.length - 1]
+  if (!parent) return true
+  if (parent.name === 'p') return true
+  return parent.name === 'a' && stack[stack.length - 2]?.name === 'p'
+}
+
+const enhanceArticleImages = (html: string): string => {
+  const tagPattern = /<[^>]+>/g
+  const stack: Array<{
+    name: string
+    imageFrame: boolean
+    comparison: boolean
+    pictureWrapper: boolean
+  }> = []
+  let output = ''
+  let cursor = 0
+
+  for (let match = tagPattern.exec(html); match; match = tagPattern.exec(html)) {
+    output += html.slice(cursor, match.index)
+    const token = match[0]
+    const tag = readHtmlTag(token)
+    if (!tag) {
+      output += token
+      cursor = tagPattern.lastIndex
+      continue
+    }
+
+    if (tag.closing) {
+      const current = stack[stack.length - 1]
+      if (current?.name === tag.name) {
+        stack.pop()
+        output += token
+        if (current.pictureWrapper) output += createImageFrameMarkup('', false)
+      } else {
+        output += token
+      }
+      cursor = tagPattern.lastIndex
+      continue
+    }
+
+    if (tag.name === 'img') {
+      if (shouldWrapBodyImage(stack)) {
+        const width = readHtmlAttribute(token, 'width')
+        const height = readHtmlAttribute(token, 'height')
+        const zoomable = stack[stack.length - 1]?.name !== 'a'
+        output += `${createImageFrameMarkup(getContentImageAspectRatio(width, height), true, zoomable)}${token}${createImageFrameMarkup('', false)}`
+      } else {
+        output += token
+      }
+      cursor = tagPattern.lastIndex
+      continue
+    }
+
+    if (tag.name === 'picture' && shouldWrapBodyImage(stack)) {
+      const closingIndex = html.toLowerCase().indexOf('</picture>', tagPattern.lastIndex)
+      const pictureHtml = closingIndex >= 0 ? html.slice(tagPattern.lastIndex, closingIndex) : ''
+      const innerImage = /<img\b[^>]*>/i.exec(pictureHtml)?.[0] || ''
+      const width = readHtmlAttribute(innerImage, 'width')
+      const height = readHtmlAttribute(innerImage, 'height')
+      const zoomable = stack[stack.length - 1]?.name !== 'a'
+      output += createImageFrameMarkup(getContentImageAspectRatio(width, height), true, zoomable) + token
+      stack.push({ name: 'picture', imageFrame: true, comparison: false, pictureWrapper: true })
+      cursor = tagPattern.lastIndex
+      continue
+    }
+
+    output += token
+    if (!tag.selfClosing && !VOID_HTML_TAGS.has(tag.name)) {
+      const classes = readHtmlAttribute(token, 'class').split(/\s+/).filter(Boolean)
+      stack.push({
+        name: tag.name,
+        imageFrame: isImageFrameTag(token),
+        comparison: classes.includes('content-image-comparison'),
+        pictureWrapper: false
+      })
+    }
+    cursor = tagPattern.lastIndex
+  }
+
+  return output + html.slice(cursor)
+}
+
 const applyMermaidDiagrams = async (
   html: string,
   renderer: MermaidRenderer
@@ -693,6 +836,7 @@ export async function renderArticleMarkdown(
   collectUnsupportedComponents(document.nodes, warnings)
   collectHeadings(document.nodes, headings)
   let html = await renderDocument(document)
+  html = enhanceArticleImages(html)
 
   if (options.renderMermaid !== false && hasMermaidBlocks(document.nodes)) {
     const renderer = options.mermaidRenderer || (await import('./mermaid.ts')).renderMermaidVariants

@@ -99,8 +99,13 @@ const initGallery = (root: HTMLElement) => {
   let categoryEnterTimer = 0
 
   let heroVisible = false
-  let manualHeroSection: ManualHeroSection = null
-  let fadePaused = false
+  let hoveredHeroSection: ManualHeroSection = null
+  let focusedHeroSection: ManualHeroSection = null
+  let touchedHeroSection: ManualHeroSection = null
+  let fadeHovered = false
+  let fadeFocused = false
+  let fadeTouched = false
+  let fadeTouchTimer = 0
   let heroMotionTimer = 0
   let heroIntersectionObserver: IntersectionObserver | null = null
   let fadeController: { next: () => void } | null = null
@@ -368,9 +373,10 @@ const initGallery = (root: HTMLElement) => {
   }
 
   const getHeroMotionSection = (): HeroMotionSection => {
-    if (!heroRoot || heroRoot.hidden || !heroVisible || reducedMotion) return 'none'
-    if (manualHeroSection) return manualHeroSection
-    if (fadeController) return fadePaused ? 'none' : 'fade'
+    if (!heroRoot || heroRoot.hidden || !heroVisible || reducedMotion || document.hidden) return 'none'
+    const manualSection = focusedHeroSection || touchedHeroSection || hoveredHeroSection
+    if (manualSection) return manualSection
+    if (fadeController) return fadeHovered || fadeFocused || fadeTouched ? 'none' : 'fade'
     if (coverflowController) return 'coverflow'
     return 'none'
   }
@@ -387,31 +393,41 @@ const initGallery = (root: HTMLElement) => {
     }
   }
 
-  const activateManualSection = (section: Exclude<ManualHeroSection, null>) => {
-    manualHeroSection = section
-    syncHeroMotion()
-  }
-
-  const releaseManualSection = (section: Exclude<ManualHeroSection, null>) => {
-    if (manualHeroSection !== section) return
-    manualHeroSection = null
-    syncHeroMotion()
-  }
-
   const bindInteractivePanel = (
     panel: HTMLElement,
     section: Exclude<ManualHeroSection, null>
   ) => {
-    const activate = () => activateManualSection(section)
-    const release = () => releaseManualSection(section)
-    panel.addEventListener('pointerenter', activate)
-    panel.addEventListener('pointerleave', release)
-    panel.addEventListener('touchstart', activate, { passive: true })
-    panel.addEventListener('touchend', () => window.setTimeout(release, 120), { passive: true })
-    panel.addEventListener('focusin', activate)
+    panel.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'touch') return
+      hoveredHeroSection = section
+      syncHeroMotion()
+    })
+    panel.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'touch' || hoveredHeroSection !== section) return
+      hoveredHeroSection = null
+      syncHeroMotion()
+    })
+    panel.addEventListener('touchstart', () => {
+      touchedHeroSection = section
+      syncHeroMotion()
+    }, { passive: true })
+    panel.addEventListener('touchend', () => {
+      window.setTimeout(() => {
+        if (touchedHeroSection !== section) return
+        touchedHeroSection = null
+        syncHeroMotion()
+      }, 120)
+    }, { passive: true })
+    panel.addEventListener('focusin', () => {
+      focusedHeroSection = section
+      syncHeroMotion()
+    })
     panel.addEventListener('focusout', (event) => {
       const next = event.relatedTarget
-      if (!(next instanceof Node) || !panel.contains(next)) release()
+      if ((next instanceof Node) && panel.contains(next)) return
+      if (focusedHeroSection !== section) return
+      focusedHeroSection = null
+      syncHeroMotion()
     })
   }
 
@@ -469,24 +485,37 @@ const initGallery = (root: HTMLElement) => {
         setActive(activeIndex + (event.key === 'ArrowRight' ? 1 : -1))
       }
     })
-    panel.addEventListener('pointerenter', () => {
-      fadePaused = true
+    panel.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'touch') return
+      fadeHovered = true
       syncHeroMotion()
     })
-    panel.addEventListener('pointerleave', () => {
-      fadePaused = false
+    panel.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'touch') return
+      fadeHovered = false
       syncHeroMotion()
     })
+    panel.addEventListener('touchstart', () => {
+      fadeTouched = true
+      window.clearTimeout(fadeTouchTimer)
+      syncHeroMotion()
+    }, { passive: true })
+    panel.addEventListener('touchend', () => {
+      window.clearTimeout(fadeTouchTimer)
+      fadeTouchTimer = window.setTimeout(() => {
+        fadeTouched = false
+        syncHeroMotion()
+      }, 120)
+    }, { passive: true })
     panel.addEventListener('focusin', () => {
-      fadePaused = true
+      fadeFocused = true
       syncHeroMotion()
     })
     panel.addEventListener('focusout', (event) => {
       const next = event.relatedTarget
-      if (!(next instanceof Node) || !panel.contains(next)) {
-        fadePaused = false
-        syncHeroMotion()
-      }
+      if ((next instanceof Node) && panel.contains(next)) return
+      fadeFocused = false
+      syncHeroMotion()
     })
     setActive(0)
     return {
@@ -660,8 +689,13 @@ const initGallery = (root: HTMLElement) => {
     heroIntersectionObserver = null
     fadeController = null
     coverflowController = null
-    manualHeroSection = null
-    fadePaused = false
+    hoveredHeroSection = null
+    focusedHeroSection = null
+    touchedHeroSection = null
+    fadeHovered = false
+    fadeFocused = false
+    fadeTouched = false
+    window.clearTimeout(fadeTouchTimer)
     heroVisible = false
     if (heroRoot) {
       heroRoot.dataset.heroVisible = 'false'
@@ -898,11 +932,18 @@ const initGallery = (root: HTMLElement) => {
     }
   }
 
-  const switchCategory = (tag: GalleryTag) => {
-    if (tag === activeTag && timeline.childElementCount > 0) return
+  const resetCategoryTransition = () => {
     window.clearTimeout(categorySwitchTimer)
     window.clearTimeout(categoryEnterTimer)
-    timeline.classList.remove('is-entering')
+    categorySwitchTimer = 0
+    categoryEnterTimer = 0
+    timeline.classList.remove('is-leaving', 'is-entering')
+    delete timeline.dataset.transition
+  }
+
+  const switchCategory = (tag: GalleryTag) => {
+    resetCategoryTransition()
+    if (tag === activeTag && timeline.childElementCount > 0) return
     timeline.classList.add('is-leaving')
     timeline.dataset.transition = 'leaving'
 
@@ -971,6 +1012,7 @@ const initGallery = (root: HTMLElement) => {
 
   window.addEventListener('scroll', scheduleTimelineState, { passive: true })
   window.addEventListener('resize', scheduleTimelineState)
+  document.addEventListener('visibilitychange', syncHeroMotion)
   motionQuery.addEventListener('change', (event) => {
     reducedMotion = event.matches
     syncHeroMotion()

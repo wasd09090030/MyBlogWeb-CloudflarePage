@@ -86,6 +86,8 @@ window.addEventListener('scroll', () => {
 }, { passive: true })
 updateHeader()
 
+root.dataset.imageEnhancement = 'on'
+
 const syncImageState = (image: HTMLImageElement) => {
   const frame = image.closest<HTMLElement>('[data-image-frame]')
   if (!frame) return

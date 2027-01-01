@@ -55,17 +55,16 @@ const initImageLightbox = () => {
     source.tabIndex = 0
     source.setAttribute('role', 'button')
     source.setAttribute('aria-label', '放大查看图片')
-    const open = () => {
+    const open = (event?: Event) => {
+      event?.preventDefault()
+      event?.stopPropagation()
       image.src = source.currentSrc || source.src
       image.alt = source.alt
       dialog.showModal()
     }
     source.addEventListener('click', open)
     source.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault()
-        open()
-      }
+      if (event.key === 'Enter' || event.key === ' ') open(event)
     })
   })
 

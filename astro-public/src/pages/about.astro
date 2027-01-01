@@ -15,6 +15,12 @@ const highlights = [
   { title: 'Deployment & DevOps', description: '围绕 Cloudflare、Docker 与自动化发布维护个人项目。' }
 ]
 
+const heroStats = [
+  { value: '3 years+', label: 'Coding Exp' },
+  { value: '10+', label: 'Projects' },
+  { value: '40+', label: 'Blog' }
+]
+
 const projects = [
   { title: 'Blog API', description: 'Cloudflare Workers + D1 博客 API，承载认证、文章、评论、画廊与 Steam 快照。', status: 'LIVE', tags: ['Cloudflare Workers', 'D1', 'TypeScript'], href: 'https://github.com/wasd09090030/MyBlogWeb-CloudflarePage' },
   { title: 'Astro Blog Client', description: '以 Astro 7、Comark 和原生 TypeScript 重构的纯静态博客前台。', status: 'MIGRATING', tags: ['Astro', 'Comark', 'Tailwind CSS'], href: '/' },
@@ -38,19 +44,29 @@ const stacks = [
 <BaseLayout title="关于站长" description="WyrmKk 的个人介绍、技术栈与项目。">
   <section class="about-page" data-about-page>
     <header class="page-hero page-hero--split">
-      <div data-about-reveal>
-        <p class="home-hero__eyebrow">About · {profile.location}</p>
-        <h1>Hi, I'm {profile.name}</h1>
-        <p>{profile.description}</p>
+      <div class="about-intro">
+        <p class="home-hero__eyebrow" data-about-reveal>About · {profile.role} · {profile.location}</p>
+        <h1 data-about-reveal>Hi, I'm {profile.name}</h1>
+        <p data-about-reveal>{profile.description}</p>
         <div class="about-tags" data-about-reveal>
           {profile.tags.map(tag => <span class="tag-chip">#{tag}</span>)}
+        </div>
+        <div class="about-stats" aria-label="个人数据">
+          {heroStats.map(stat => (
+            <div class="about-stat" data-about-stat data-about-reveal>
+              <strong>{stat.value}</strong>
+              <span>{stat.label}</span>
+            </div>
+          ))}
         </div>
         <div class="about-actions" data-about-reveal>
           <a class="about-button" href="/#articles">最新文章</a>
           <a class="about-button about-button--ghost" href="https://github.com/wasd09090030" target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
       </div>
-      <img class="about-avatar" data-about-avatar src="https://cfimg.wasd09090030.top/file/websource/1770014436617_host_compressed.webp" alt="WyrmKk 的头像" width="300" height="300" loading="eager" decoding="async" fetchpriority="high" />
+      <div class="about-avatar-stage" data-about-reveal data-about-avatar-reveal>
+        <img class="about-avatar" data-about-avatar src="https://cfimg.wasd09090030.top/file/websource/1770014436617_host_compressed.webp" alt="WyrmKk 的头像" width="300" height="300" loading="eager" decoding="async" fetchpriority="high" />
+      </div>
     </header>
 
     <section class="about-section">

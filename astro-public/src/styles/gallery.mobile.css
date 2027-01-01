@@ -1,29 +1,255 @@
 @media (max-width: 992px) {
-  .gallery-featured__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .gallery-masonry { columns: 3 180px; }
-  .gallery-loading { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gallery-hero__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .gallery-hero__panel--fade {
+    grid-column: 1 / -1;
+    height: min(56vh, 560px);
+    min-height: 24rem;
+  }
+
+  .gallery-hero__panel--preview {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    height: 14rem;
+    min-height: 14rem;
+    padding: 0.55rem;
+  }
+
+  .gallery-hero__panel--accordion,
+  .gallery-hero__panel--coverflow {
+    grid-column: 1 / -1;
+    height: 34vh;
+    min-height: 17rem;
+  }
+
+  .gallery-archive {
+    grid-template-columns: 4.8rem minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .gallery-masonry {
+    columns: 3 180px;
+  }
+
+  .gallery-loading {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gallery-archive[data-active-tag="game"] .gallery-masonry {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 768px) {
-  .gallery-header h1 { font-size: clamp(2.15rem, 11vw, 3.4rem); }
-  .gallery-tabs { align-items: flex-start; padding: 0.55rem; }
-  .gallery-status { width: 100%; margin-left: 0; padding-inline: 0.25rem; }
-  .gallery-masonry { columns: 2 150px; column-gap: 0.65rem; }
-  .gallery-card { margin-bottom: 0.65rem; border-radius: 0.7rem; }
-  .gallery-featured__grid { gap: 0.6rem; }
-  .gallery-month { margin-bottom: 2.2rem; }
-  .gallery-lightbox__stage { gap: 0.35rem; padding: 4.2rem 0.5rem 1.5rem; }
-  .gallery-lightbox__stage img { max-width: 94vw; max-height: 78vh; }
-  .gallery-lightbox__nav { width: 2.25rem; height: 2.25rem; }
+  .gallery-header h1 {
+    font-size: clamp(2.15rem, 11vw, 3.4rem);
+  }
+
+  .gallery-hero__panel--fade {
+    height: 52vh;
+    min-height: 20rem;
+  }
+
+  .gallery-hero__panel--preview {
+    height: 11.5rem;
+    min-height: 11.5rem;
+  }
+
+  .gallery-hero__panel--accordion {
+    height: 30vh;
+    min-height: 15rem;
+  }
+
+  .gallery-hero__panel--coverflow {
+    height: 38vh;
+    min-height: 18rem;
+  }
+
+  .gallery-coverflow__item {
+    width: 54%;
+    height: 82%;
+    margin-left: -27%;
+  }
+
+  .gallery-tabs {
+    align-items: flex-start;
+    padding: 0.55rem;
+  }
+
+  .gallery-status {
+    width: 100%;
+    margin-left: 0;
+    padding-inline: 0.25rem;
+  }
+
+  .gallery-archive {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .gallery-rail {
+    top: 4.35rem;
+    z-index: 5;
+    display: flex;
+    max-height: none;
+    align-items: flex-start;
+    gap: 0.55rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.55rem;
+    border-radius: 0.8rem;
+    scrollbar-width: none;
+  }
+
+  .gallery-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gallery-rail__line {
+    display: none;
+  }
+
+  .gallery-rail__year {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.35rem;
+    padding-left: 0;
+  }
+
+  .gallery-rail__year::before {
+    position: static;
+    width: 0.42rem;
+    height: 0.42rem;
+    margin-inline: 0.15rem;
+  }
+
+  .gallery-rail__months {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  .gallery-rail__month {
+    min-height: 2rem;
+    grid-template-columns: 0.36rem auto;
+    padding: 0.35rem 0.55rem;
+  }
+
+  .gallery-rail__month-fill {
+    right: 0.45rem;
+    bottom: 0.2rem;
+    left: 0.55rem;
+  }
+
+  .gallery-masonry {
+    columns: 2 150px;
+    column-gap: 0.65rem;
+  }
+
+  .gallery-card {
+    margin-bottom: 0.65rem;
+    border-radius: 0.7rem;
+  }
+
+  .gallery-archive[data-active-tag="game"] .gallery-masonry {
+    gap: 0.65rem;
+  }
+
+  .gallery-month {
+    margin-bottom: 2.2rem;
+  }
+
+  .gallery-lightbox__toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.8rem;
+  }
+
+  .gallery-lightbox__stage {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+    padding: 5.5rem 0.5rem 3.25rem;
+  }
+
+  .gallery-lightbox__viewport {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .gallery-lightbox__viewport img {
+    max-width: 94vw;
+    max-height: 73vh;
+  }
+
+  .gallery-lightbox__nav {
+    position: absolute;
+    bottom: 2.25rem;
+    z-index: 2;
+    width: 2.35rem;
+    height: 2.35rem;
+  }
+
+  .gallery-lightbox__nav--prev {
+    left: 1rem;
+  }
+
+  .gallery-lightbox__nav--next {
+    right: 1rem;
+  }
+
+  .gallery-lightbox__hint {
+    font-size: 0.66rem;
+  }
 }
 
 @media (max-width: 576px) {
-  .gallery-tab { padding: 0.45rem 0.72rem; font-size: 0.78rem; }
-  .gallery-tab span { min-width: 1.3rem; height: 1.2rem; }
-  .gallery-masonry { columns: 2 130px; column-gap: 0.5rem; }
-  .gallery-card { margin-bottom: 0.5rem; border-radius: 0.55rem; }
-  .gallery-featured__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .gallery-lightbox__toolbar { padding: 0.8rem; }
-  .gallery-lightbox__actions button { padding: 0.35rem 0.55rem; font-size: 0.72rem; }
-  .gallery-lightbox__stage img { max-height: 74vh; }
+  .gallery-hero__panel--preview {
+    height: 9.5rem;
+    min-height: 9.5rem;
+  }
+
+  .gallery-tab {
+    padding: 0.45rem 0.72rem;
+    font-size: 0.78rem;
+  }
+
+  .gallery-tab span {
+    min-width: 1.3rem;
+    height: 1.2rem;
+  }
+
+  .gallery-masonry {
+    columns: 2 130px;
+    column-gap: 0.5rem;
+  }
+
+  .gallery-card {
+    margin-bottom: 0.5rem;
+    border-radius: 0.55rem;
+  }
+
+  .gallery-archive[data-active-tag="game"] .gallery-masonry {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+
+  .gallery-archive[data-active-tag="game"] .gallery-card:first-child {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .gallery-lightbox__actions button {
+    min-width: 2rem;
+    padding: 0.35rem 0.5rem;
+    font-size: 0.7rem;
+  }
+
+  .gallery-lightbox__viewport img {
+    max-height: 69vh;
+  }
 }

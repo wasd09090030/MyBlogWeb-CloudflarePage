@@ -22,11 +22,17 @@ const jsonLd = {
     data-api-base={PUBLIC_BLOG_API_BASE}
     data-media-origin={BLOG_MEDIA_ORIGIN}
   >
+    <div class="gallery-atmosphere" aria-hidden="true"></div>
+
     <header class="gallery-header">
       <p class="gallery-eyebrow">Gallery · Visual archive</p>
       <h1>图片画廊</h1>
       <p>收藏创作与游戏截图，按月份整理。点击任意图片可进入全屏浏览。</p>
     </header>
+
+    <section class="gallery-hero" data-gallery-hero hidden aria-label="精选画廊组合区">
+      <div class="gallery-hero__grid" data-gallery-hero-grid></div>
+    </section>
 
     <div class="gallery-tabs" role="tablist" aria-label="画廊分类" data-gallery-tabs hidden>
       <button class="gallery-tab is-active" type="button" role="tab" aria-selected="true" data-gallery-tab="artwork">
@@ -42,8 +48,10 @@ const jsonLd = {
       <span></span><span></span><span></span><span></span>
     </div>
 
-    <section class="gallery-featured" data-gallery-featured hidden aria-labelledby="gallery-featured-title"></section>
-    <div data-gallery-timeline></div>
+    <div class="gallery-archive" data-gallery-archive hidden>
+      <nav class="gallery-rail" data-gallery-rail aria-label="画廊年份与月份"></nav>
+      <div class="gallery-timeline" data-gallery-timeline></div>
+    </div>
 
     <div class="gallery-empty" data-gallery-empty hidden>
       <h2>这个分类暂时没有图片</h2>
@@ -59,17 +67,25 @@ const jsonLd = {
 
   <dialog class="gallery-lightbox" data-gallery-lightbox aria-label="图片全屏预览">
     <div class="gallery-lightbox__toolbar">
-      <span data-lightbox-counter>1 / 1</span>
+      <div class="gallery-lightbox__meta">
+        <span data-lightbox-counter>1 / 1</span>
+        <span class="gallery-lightbox__zoom-value" data-lightbox-zoom-level>100%</span>
+      </div>
       <div class="gallery-lightbox__actions">
-        <button type="button" data-lightbox-zoom>放大</button>
+        <button type="button" data-lightbox-zoom-out aria-label="缩小">−</button>
+        <button type="button" data-lightbox-zoom-in aria-label="放大">＋</button>
+        <button type="button" data-lightbox-reset>重置</button>
         <button type="button" data-lightbox-close aria-label="关闭预览">关闭</button>
       </div>
     </div>
-    <div class="gallery-lightbox__stage">
+    <div class="gallery-lightbox__stage" data-lightbox-stage>
       <button class="gallery-lightbox__nav gallery-lightbox__nav--prev" type="button" data-lightbox-prev aria-label="上一张">←</button>
-      <img data-lightbox-image alt="" />
+      <div class="gallery-lightbox__viewport" data-lightbox-viewport>
+        <img data-lightbox-image alt="" draggable="false" />
+      </div>
       <button class="gallery-lightbox__nav gallery-lightbox__nav--next" type="button" data-lightbox-next aria-label="下一张">→</button>
     </div>
+    <p class="gallery-lightbox__hint">按钮或滚轮缩放，放大后拖拽移动；方向键切换，Esc 关闭。</p>
   </dialog>
 </BaseLayout>
 

@@ -48,16 +48,16 @@
 
 ## 模块 6：画廊沉浸体验
 
-- [ ] 6.1 先新增 `tests/gallery-layout.test.ts`，覆盖 Hero 分区去重、年份轨道生成、图片比例回退和缩放拖拽边界；运行 `npm test` 确认失败。
-- [ ] 6.2 实现 `src/lib/gallery-layout.ts` 纯函数并运行 `npm test` 至通过。
-- [ ] 6.3 改造 `gallery.astro` 的静态壳：Hero 容器、年份轨道、分类切换状态、灯箱缩放/重置按钮与键盘提示。
-- [ ] 6.4 重构 `src/scripts/gallery.ts`：按配置渲染淡入淡出、双预览、手风琴和封面流；无配置时安全省略。
-- [ ] 6.5 实现 Hero 可见性暂停、用户交互时暂停其他自动运动、减少动态效果关闭自动轮播。
-- [ ] 6.6 增加年份/月份轨道、滚动联动、点击定位和分类切换淡入淡出。
-- [ ] 6.7 完成灯箱缩放、拖拽边界、方向键切换、焦点恢复、滚动锁、缩放比例和图片比例占位。
-- [ ] 6.8 更新成对 `gallery.desktop.css` / `gallery.mobile.css`，不混入桌面媒体查询。
-- [ ] 6.9 扩展 `browser-smoke.ts`，覆盖 Hero 配置/空配置、分类切换、轨道联动、灯箱缩放拖拽与关闭、接口失败重试和移动端溢出。
-- [ ] 6.10 运行模块验证：`npm test && npm run check && npm run build && npm run test:browser`。
+- [x] 6.1 先新增 `tests/gallery-layout.test.ts`，覆盖 Hero 分区去重、年份轨道生成、图片比例回退和缩放拖拽边界；运行 `npm test` 确认失败。
+- [x] 6.2 实现 `src/lib/gallery-layout.ts` 纯函数并运行 `npm test` 至通过。
+- [x] 6.3 改造 `gallery.astro` 的静态壳：Hero 容器、年份轨道、分类切换状态、灯箱缩放/重置按钮与键盘提示。
+- [x] 6.4 重构 `src/scripts/gallery.ts`：按配置渲染淡入淡出、双预览、手风琴和封面流；无配置时安全省略。
+- [x] 6.5 实现 Hero 可见性暂停、用户交互时暂停其他自动运动、减少动态效果关闭自动轮播。
+- [x] 6.6 增加年份/月份轨道、滚动联动、点击定位和分类切换淡入淡出。
+- [x] 6.7 完成灯箱缩放、拖拽边界、方向键切换、焦点恢复、滚动锁、缩放比例和图片比例占位。
+- [x] 6.8 更新成对 `gallery.desktop.css` / `gallery.mobile.css`，不混入桌面媒体查询。
+- [x] 6.9 扩展 `browser-smoke.ts`，覆盖 Hero 配置/空配置、分类切换、轨道联动、灯箱缩放拖拽与关闭、接口失败重试和移动端溢出。
+- [x] 6.10 运行模块验证：`npm test && npm run check && npm run build && npm run test:browser`。
 
 ## 模块 7：次级页面与全站收口
 

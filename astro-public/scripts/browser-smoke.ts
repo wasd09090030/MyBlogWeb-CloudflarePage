@@ -83,6 +83,8 @@ const galleryFixture = [
     thumbnailUrl: '/icon/logo.webp',
     heroUrl: '/icon/logo.webp',
     lightboxUrl: '/icon/logo.webp',
+    imageWidth: 1600,
+    imageHeight: 900,
     createdAt: '2026-01-02T00:00:00Z',
     tag: 'artwork'
   },
@@ -91,14 +93,14 @@ const galleryFixture = [
     thumbnailUrl: '/icon/logo.webp',
     heroUrl: '/icon/logo.webp',
     lightboxUrl: '/icon/logo.webp',
-    createdAt: '2026-01-01T00:00:00Z',
+    createdAt: '2025-12-31T00:00:00Z',
     tag: 'artwork'
   },
   {
     id: 3,
-    thumbnailUrl: '/icon/logo.webp',
-    heroUrl: '/icon/logo.webp',
-    lightboxUrl: '/icon/logo.webp',
+    thumbnailUrl: '/broken.webp',
+    heroUrl: '/broken.webp',
+    lightboxUrl: '/broken.webp',
     createdAt: '2025-12-31T00:00:00Z',
     tag: 'game'
   }
@@ -109,7 +111,19 @@ const emptyHeroFixture = {
   sections: { fade: [], accordion: [], coverflow: [], preview: [] }
 }
 
+const configuredHeroFixture = {
+  isConfigured: true,
+  sections: {
+    fade: [galleryFixture[0], galleryFixture[1]],
+    preview: [galleryFixture[0], galleryFixture[1]],
+    accordion: [galleryFixture[0], galleryFixture[1]],
+    coverflow: [galleryFixture[0], galleryFixture[1]]
+  }
+}
+
 let commentListRequests = 0
+let galleryHeroMode: 'configured' | 'empty' = 'configured'
+let galleryFailNext = false
 
 const steamOverviewFixture = {
   status: 'ok',
@@ -243,10 +257,18 @@ const installRoutes = async (context: Awaited<ReturnType<Browser['newContext']>>
     if (url.hostname === '127.0.0.1' && url.port === String(port)) {
       if (!url.pathname.startsWith('/api/')) return route.continue()
       if (url.pathname === '/api/gallery') {
+        if (galleryFailNext) {
+          galleryFailNext = false
+          return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"gallery failed"}' })
+        }
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(galleryFixture) })
       }
       if (url.pathname === '/api/gallery/hero') {
-        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(emptyHeroFixture) })
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(galleryHeroMode === 'configured' ? configuredHeroFixture : emptyHeroFixture)
+        })
       }
       if (url.pathname === '/api/steam/overview') {
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(steamOverviewFixture) })
@@ -295,6 +317,9 @@ const installRoutes = async (context: Awaited<ReturnType<Browser['newContext']>>
       return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>embed</title>' })
     }
 
+    if (url.pathname === '/broken.webp') {
+      return route.fulfill({ status: 404, contentType: 'text/plain', body: 'missing image' })
+    }
     if (request.resourceType() === 'image') {
       return route.fulfill({
         status: 200,
@@ -429,7 +454,7 @@ const main = async (): Promise<void> => {
     assert.equal(await welcomePage.locator('[data-home-welcome] h1').getAttribute('aria-label'), '你好，我是 WyrmKk')
     assert.equal(await welcomePage.locator('.peach-card').count(), 3)
     await welcomePage.locator('[data-random-article]').click()
-    await welcomePage.waitForURL(/\/article\//)
+    await welcomePage.waitForURL(/\/article\//, { waitUntil: 'load' })
     await welcomePage.close()
     assert.deepEqual(welcomeErrors, [])
 
@@ -474,6 +499,7 @@ const main = async (): Promise<void> => {
     await mobileShellPage.keyboard.press('Escape')
     await mobileShellPage.waitForFunction(() => !document.querySelector('[data-site-drawer]')?.hasAttribute('open'))
     assert.equal(await mobileShellPage.evaluate(() => document.activeElement?.hasAttribute('data-menu-open')), true)
+    await mobileShellPage.waitForFunction(() => !document.body.classList.contains('site-dialog-open'))
     assert.equal(await mobileShellPage.evaluate(() => document.body.classList.contains('site-dialog-open')), false)
     await mobileShellPage.close()
     assert.deepEqual(mobileShellErrors, [])
@@ -629,9 +655,164 @@ const main = async (): Promise<void> => {
     const galleryErrors = trackErrors(galleryPage)
     await galleryPage.goto(`${baseUrl}/gallery`, { waitUntil: 'domcontentloaded' })
     await galleryPage.waitForFunction(() => (document.querySelector('[data-gallery-status]')?.textContent || '').includes('2 张图片'))
-    await galleryPage.locator('[data-gallery-tab="game"]').click()
+
+    const galleryHero = galleryPage.locator('[data-gallery-hero]')
+    await galleryHero.waitFor({ state: 'visible' })
+    for (const section of ['fade', 'preview', 'accordion', 'coverflow']) {
+      assert.equal(await galleryPage.locator(`[data-hero-panel="${section}"]`).count(), 1)
+    }
+    await galleryPage.waitForFunction(() => document.querySelector('[data-gallery-hero]')?.getAttribute('data-hero-auto') === 'fade')
+
+    const fadePanel = galleryPage.locator('[data-hero-panel="fade"]')
+    const fadeBefore = await fadePanel.locator('[data-fade-slide][data-active="true"]').getAttribute('data-fade-slide')
+    await fadePanel.focus()
+    await galleryPage.keyboard.press('ArrowRight')
+    await galleryPage.waitForFunction(index => document.querySelector('[data-fade-slide][data-active="true"]')?.getAttribute('data-fade-slide') !== index, fadeBefore)
+    await galleryPage.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
+    await galleryPage.waitForFunction(() => document.querySelector('[data-gallery-hero]')?.getAttribute('data-hero-auto') === 'fade')
+
+    const coverflowStage = galleryPage.locator('.gallery-coverflow__stage')
+    await coverflowStage.scrollIntoViewIfNeeded()
+    const coverflowBefore = await coverflowStage.locator('[data-coverflow-item][data-active="true"]').getAttribute('data-coverflow-item')
+    const coverflowBox = await coverflowStage.boundingBox()
+    assert.ok(coverflowBox)
+    await galleryPage.mouse.move(coverflowBox!.x + coverflowBox!.width * 0.68, coverflowBox!.y + coverflowBox!.height * 0.5)
+    await galleryPage.mouse.down()
+    await galleryPage.mouse.move(coverflowBox!.x + coverflowBox!.width * 0.36, coverflowBox!.y + coverflowBox!.height * 0.5, { steps: 6 })
+    await galleryPage.mouse.up()
+    await galleryPage.waitForFunction(index => document.querySelector('[data-coverflow-item][data-active="true"]')?.getAttribute('data-coverflow-item') !== index, coverflowBefore)
+    await galleryPage.mouse.move(5, 5)
+
+    await galleryPage.locator('[data-coverflow-item]').first().focus()
+    await galleryPage.waitForFunction(() => document.querySelector('[data-gallery-hero]')?.getAttribute('data-hero-auto') === 'coverflow')
+    await galleryPage.locator('[data-accordion-item]').first().focus()
+    await galleryPage.waitForFunction(() => document.querySelector('[data-gallery-hero]')?.getAttribute('data-hero-auto') === 'accordion')
+    await galleryPage.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
+    await galleryPage.waitForFunction(() => document.querySelector('[data-gallery-hero]')?.getAttribute('data-hero-auto') === 'fade')
+
+    await galleryPage.locator('[data-preview-card]').first().click()
+    await galleryPage.waitForFunction(() => document.querySelector('[data-gallery-lightbox]')?.hasAttribute('open'))
+    await galleryPage.keyboard.press('Escape')
+    await galleryPage.waitForFunction(() => !document.querySelector('[data-gallery-lightbox]')?.hasAttribute('open'))
+
+    await galleryPage.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await galleryPage.waitForFunction(() => document.querySelector('[data-gallery-hero]')?.getAttribute('data-hero-visible') === 'false')
+    assert.equal(await galleryHero.getAttribute('data-hero-auto'), 'none')
+    await galleryPage.evaluate(() => window.scrollTo(0, 0))
+    await galleryPage.waitForFunction(() => {
+      const hero = document.querySelector('[data-gallery-hero]')
+      return hero?.getAttribute('data-hero-visible') === 'true' && hero?.getAttribute('data-hero-auto') === 'fade'
+    })
+
+    const rail = galleryPage.locator('[data-gallery-rail]')
+    await rail.scrollIntoViewIfNeeded()
+    assert.equal(await rail.locator('[data-rail-month]').count(), 2)
+    const secondMonth = rail.locator('[data-rail-month="2025-12"]')
+    await secondMonth.click()
+    await galleryPage.waitForFunction(() => document.querySelector('[data-rail-month="2025-12"]')?.getAttribute('aria-current') === 'true')
+    await galleryPage.waitForFunction(() => {
+      const month = document.getElementById('gallery-month-2025-12')
+      if (!month || window.scrollY <= 0) return false
+      const rect = month.getBoundingClientRect()
+      return rect.top >= 50 && rect.top < window.innerHeight - 100
+    })
+
+    const firstCard = galleryPage.locator('[data-gallery-image-id="1"]')
+    await firstCard.scrollIntoViewIfNeeded()
+    assert.match(await firstCard.locator('img').evaluate(image => image.style.aspectRatio), /^1\.777/)
+    assert.match(
+      await galleryPage.locator('[data-gallery-image-id="2"] img').evaluate(image => image.style.aspectRatio),
+      /^1\.333/
+    )
+
+    await firstCard.click()
+    await galleryPage.locator('[data-gallery-lightbox]').waitFor({ state: 'visible' })
+    assert.equal(await galleryPage.evaluate(() => getComputedStyle(document.body).overflow), 'hidden')
+    assert.equal(await galleryPage.locator('[data-lightbox-zoom-level]').textContent(), '100%')
+    await galleryPage.locator('[data-lightbox-zoom-in]').click()
+    await galleryPage.locator('[data-lightbox-zoom-in]').click()
+    await galleryPage.waitForFunction(() => document.querySelector('[data-lightbox-zoom-level]')?.textContent === '150%')
+
+    const viewportBox = await galleryPage.locator('[data-lightbox-viewport]').boundingBox()
+    assert.ok(viewportBox)
+    await galleryPage.mouse.move(viewportBox!.x + viewportBox!.width / 2, viewportBox!.y + viewportBox!.height / 2)
+    await galleryPage.mouse.down()
+    await galleryPage.mouse.move(viewportBox!.x + viewportBox!.width / 2 + 120, viewportBox!.y + viewportBox!.height / 2 + 90, { steps: 5 })
+    await galleryPage.mouse.up()
+    const panState = await galleryPage.evaluate(() => {
+      const image = document.querySelector<HTMLImageElement>('[data-lightbox-image]')
+      const viewport = document.querySelector<HTMLElement>('[data-lightbox-viewport]')
+      if (!image || !viewport) return null
+      const rect = viewport.getBoundingClientRect()
+      const scale = Number(image.dataset.lightboxScale)
+      const fit = Math.min(rect.width / 1600, rect.height / 900)
+      return {
+        x: Number(image.dataset.lightboxPanX),
+        y: Number(image.dataset.lightboxPanY),
+        maxX: Math.max(0, (1600 * fit * scale - rect.width) / 2),
+        maxY: Math.max(0, (900 * fit * scale - rect.height) / 2)
+      }
+    })
+    assert.ok(panState)
+    assert.ok(panState!.x > 0 && panState!.y > 0)
+    assert.ok(Math.abs(panState!.x) <= panState!.maxX + 1)
+    assert.ok(Math.abs(panState!.y) <= panState!.maxY + 1)
+
+    await galleryPage.locator('[data-lightbox-reset]').click()
+    await galleryPage.waitForFunction(() => document.querySelector('[data-lightbox-zoom-level]')?.textContent === '100%')
+    await galleryPage.locator('[data-lightbox-next]').click()
+    await galleryPage.waitForFunction(() => document.querySelector('[data-lightbox-counter]')?.textContent === '2 / 2')
+    assert.equal(await galleryPage.locator('[data-lightbox-image]').getAttribute('data-lightbox-scale'), '1')
+    await galleryPage.keyboard.press('Escape')
+    await galleryPage.waitForFunction(() => !document.querySelector('[data-gallery-lightbox]')?.hasAttribute('open'))
+    await galleryPage.waitForFunction(() => getComputedStyle(document.body).overflow !== 'hidden')
+    assert.notEqual(await galleryPage.evaluate(() => getComputedStyle(document.body).overflow), 'hidden')
+    await galleryPage.waitForFunction(() => document.activeElement?.getAttribute('data-gallery-image-id') === '1')
+
+    const gameTab = galleryPage.locator('[data-gallery-tab="game"]')
+    await gameTab.scrollIntoViewIfNeeded()
+    await gameTab.click()
     await galleryPage.waitForFunction(() => (document.querySelector('[data-gallery-status]')?.textContent || '').includes('1 张图片'))
-    assert.deepEqual(galleryErrors, [])
+    await galleryPage.waitForFunction(() => document.querySelector('[data-gallery-timeline]')?.getAttribute('data-transition') === 'entering')
+    assert.equal(await galleryPage.locator('[data-gallery-archive]').getAttribute('data-active-tag'), 'game')
+    assert.equal(await galleryPage.locator('.gallery-masonry').evaluate(element => getComputedStyle(element).display), 'grid')
+    const brokenCard = galleryPage.locator('[data-gallery-image-id="3"]')
+    await galleryPage.waitForFunction(() => document.querySelector('[data-gallery-image-id="3"]')?.getAttribute('data-image-state') === 'error')
+    assert.equal(await brokenCard.locator('.gallery-image-fallback').isVisible(), true)
+    assert.match(await brokenCard.locator('img').evaluate(image => image.style.aspectRatio), /^1\.333/)
+
+    const mobileGalleryPage = await context.newPage()
+    await mobileGalleryPage.setViewportSize({ width: 390, height: 844 })
+    await mobileGalleryPage.goto(`${baseUrl}/gallery`, { waitUntil: 'domcontentloaded' })
+    await mobileGalleryPage.waitForFunction(() => (document.querySelector('[data-gallery-status]')?.textContent || '').includes('2 张图片'))
+    const galleryOverflow = await mobileGalleryPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    assert.ok(galleryOverflow <= 1, `gallery overflows mobile viewport by ${galleryOverflow}px`)
+    await mobileGalleryPage.close()
+
+    galleryHeroMode = 'empty'
+    const emptyHeroPage = await context.newPage()
+    await emptyHeroPage.goto(`${baseUrl}/gallery`, { waitUntil: 'domcontentloaded' })
+    await emptyHeroPage.waitForFunction(() => (document.querySelector('[data-gallery-status]')?.textContent || '').includes('2 张图片'))
+    assert.equal(await emptyHeroPage.locator('[data-gallery-hero]').isHidden(), true)
+    assert.equal(await emptyHeroPage.locator('[data-gallery-archive]').isVisible(), true)
+    await emptyHeroPage.close()
+    galleryHeroMode = 'configured'
+
+    galleryFailNext = true
+    const retryGalleryPage = await context.newPage()
+    await retryGalleryPage.goto(`${baseUrl}/gallery`, { waitUntil: 'domcontentloaded' })
+    await retryGalleryPage.locator('[data-gallery-error]').waitFor({ state: 'visible' })
+    assert.equal(await retryGalleryPage.locator('[data-gallery-hero]').isHidden(), true)
+    await retryGalleryPage.locator('[data-gallery-retry]').click()
+    await retryGalleryPage.waitForFunction(() => (document.querySelector('[data-gallery-status]')?.textContent || '').includes('2 张图片'))
+    assert.equal(await retryGalleryPage.locator('[data-gallery-error]').isHidden(), true)
+    assert.equal(await retryGalleryPage.locator('[data-gallery-hero]').isVisible(), true)
+    await retryGalleryPage.close()
+
+    assert.deepEqual(
+      galleryErrors.filter(error => !/status of (404|500)/.test(error)),
+      []
+    )
 
     const gamesPage = await context.newPage()
     const gamesErrors = trackErrors(gamesPage)

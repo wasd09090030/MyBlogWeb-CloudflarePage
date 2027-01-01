@@ -319,7 +319,7 @@ const renderCollapse: ComponentRenderer = async (node, context) => {
   const bodyHtml = await renderDefaultSlot(context, slots.named, slots.defaultNodes)
   const open = asBoolean(readProp(attrs, 'defaultOpen'), false)
 
-  return `<details class="content-collapse" data-content-collapse${open ? ' open' : ''}><summary class="content-collapse__summary"><span class="content-collapse__title">${title}</span><span class="content-collapse__toggle" aria-hidden="true">⌄</span></summary><div class="content-collapse__body">${bodyHtml}</div></details>`
+  return `<details class="content-collapse" data-content-collapse${open ? ' open' : ''}><summary class="content-collapse__summary"><span class="content-collapse__title">${title}</span><span class="content-collapse__toggle" aria-hidden="true"></span></summary><div class="content-collapse__body">${bodyHtml}</div></details>`
 }
 
 const renderImageEnhanced: ComponentRenderer = (node) => {

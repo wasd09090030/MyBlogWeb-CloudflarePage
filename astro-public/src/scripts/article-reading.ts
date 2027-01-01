@@ -23,9 +23,6 @@ const initArticleToc = () => {
   if (!root) return
 
   const articleBody = document.querySelector<HTMLElement>('.article-body')
-  const toggle = root.querySelector<HTMLButtonElement>('[data-toc-toggle]')
-  const toggleLabel = root.querySelector<HTMLElement>('[data-toc-toggle-label]')
-  const panel = root.querySelector<HTMLElement>('[data-toc-panel]')
   const links = [...root.querySelectorAll<HTMLAnchorElement>('[data-toc-link]')]
   const progress = document.querySelector<HTMLElement>('[data-reading-progress]')
   const progressFill = document.querySelector<HTMLElement>('[data-reading-progress-fill]')
@@ -78,16 +75,6 @@ const initArticleToc = () => {
       updateProgress()
     })
   }
-
-  toggle?.addEventListener('click', () => {
-    if (!panel) return
-    const expanded = toggle.getAttribute('aria-expanded') !== 'false'
-    const nextExpanded = !expanded
-    toggle.setAttribute('aria-expanded', String(nextExpanded))
-    panel.hidden = !nextExpanded
-    root.classList.toggle('is-collapsed', !nextExpanded)
-    if (toggleLabel) toggleLabel.textContent = nextExpanded ? '收起' : '展开'
-  })
 
   links.forEach((link) => {
     link.addEventListener('click', (event) => {

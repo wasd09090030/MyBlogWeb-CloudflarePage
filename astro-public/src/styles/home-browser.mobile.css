@@ -17,6 +17,17 @@
 
   .home-view-toggle { display: none; }
 
+  .home-pagination {
+    width: 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .home-pagination::-webkit-scrollbar { display: none; }
+
+  .home-pagination__button { flex: 0 0 auto; }
+
   .home-filter-notice {
     align-items: flex-start;
     flex-direction: column;
@@ -53,4 +64,14 @@
   .home-browser__toolbar { padding: 0.5rem; }
   .home-category-button { padding: 0.45rem 0.72rem; font-size: 0.8rem; }
   .home-article-grid { gap: 0.9rem; }
+  .home-pagination {
+    margin-top: 1.7rem;
+    padding: 0.35rem;
+    border-radius: 1rem;
+  }
+  .home-pagination__label { display: none; }
+  .home-pagination__button {
+    min-width: 2.5rem;
+    height: 2.5rem;
+  }
 }

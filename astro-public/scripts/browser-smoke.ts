@@ -455,8 +455,20 @@ const main = async (): Promise<void> => {
     assert.equal(await spoiler.locator('[data-spoiler-hint]').textContent(), '点击隐藏')
 
     const collapse = componentPage.locator('[data-content-collapse]')
+    const collapseToggle = collapse.locator('.content-collapse__toggle')
+    assert.equal((await collapseToggle.textContent())?.trim(), '')
+    const collapsedIcon = await collapseToggle.evaluate((element) => ({
+      before: getComputedStyle(element, '::before').content,
+      after: getComputedStyle(element, '::after').content
+    }))
+    assert.notEqual(collapsedIcon.before, 'none')
+    assert.notEqual(collapsedIcon.after, 'none')
+    const collapseTransition = await collapse.evaluate(element => getComputedStyle(element, '::details-content').transitionDuration)
+    assert.notEqual(collapseTransition, '0s')
     await collapse.locator('summary').click()
     assert.equal(await collapse.getAttribute('open'), '')
+    await componentPage.waitForTimeout(320)
+    assert.equal(await collapseToggle.evaluate(element => getComputedStyle(element, '::after').opacity), '0')
 
     await componentPage.locator('[data-content-tab="1"]').click()
     assert.equal(await componentPage.locator('[data-content-tab-panel="0"]').isHidden(), true)
@@ -520,11 +532,19 @@ const main = async (): Promise<void> => {
     assert.equal(await shellPage.evaluate(() => document.documentElement.classList.contains('dark')), true)
 
     await shellPage.keyboard.press('/')
-    assert.equal(await shellPage.locator('[data-search-dialog]').getAttribute('open'), '')
+    const searchDialog = shellPage.locator('[data-search-dialog]')
+    assert.equal(await searchDialog.getAttribute('open'), '')
     assert.equal(await shellPage.evaluate(() => document.activeElement?.hasAttribute('data-search-input')), true)
+    const searchDialogBox = await searchDialog.boundingBox()
+    const shellViewport = shellPage.viewportSize()
+    assert.ok(searchDialogBox)
+    assert.ok(shellViewport)
+    assert.ok(Math.abs(searchDialogBox!.x + searchDialogBox!.width / 2 - shellViewport!.width / 2) <= 8, 'search dialog must be horizontally centered')
+    assert.ok(Math.abs(searchDialogBox!.y + searchDialogBox!.height / 2 - shellViewport!.height / 2) <= 8, 'search dialog must be vertically centered')
     await shellPage.locator('[data-search-input]').fill('devflow')
     await shellPage.keyboard.press('Enter')
     await shellPage.waitForURL(url => url.searchParams.get('search') === 'devflow')
+    await shellPage.waitForFunction(() => document.querySelectorAll('[data-home-card]:not([hidden])').length === 1)
     await shellPage.close()
     assert.deepEqual(shellErrors, [])
 
@@ -548,12 +568,23 @@ const main = async (): Promise<void> => {
     const homeErrors = trackErrors(homePage)
     await homePage.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' })
     await homePage.locator('[data-home-controls]').waitFor({ state: 'visible' })
+    assert.equal(await homePage.locator('[data-home-search], [data-article-search]').count(), 0)
     assert.equal(await homePage.locator('[data-home-card]:visible').count(), 8)
     assert.equal(await homePage.locator('[data-home-article-grid]').getAttribute('data-view'), 'list')
+    const homePagination = homePage.locator('[data-home-pagination]')
+    assert.equal(await homePagination.locator('[data-home-pagination-label]').textContent(), '第 1 / 10 页')
+    const paginationStyle = await homePagination.evaluate(element => {
+      const style = getComputedStyle(element)
+      return { display: style.display, borderRadius: style.borderRadius, boxShadow: style.boxShadow }
+    })
+    assert.equal(paginationStyle.display, 'flex')
+    assert.ok(Number.parseFloat(paginationStyle.borderRadius) > 0)
+    assert.notEqual(paginationStyle.boxShadow, 'none')
     const firstPageHref = await homePage.locator('[data-home-card]:visible .article-card__title a').first().getAttribute('href')
 
-    await homePage.locator('[data-home-pagination]').getByRole('button', { name: '2', exact: true }).click()
+    await homePagination.getByRole('button', { name: '2', exact: true }).click()
     await homePage.waitForURL(url => url.searchParams.get('page') === '2')
+    await homePage.waitForFunction(() => document.querySelector('[data-home-pagination-label]')?.textContent === '第 2 / 10 页')
     const secondPageHref = await homePage.locator('[data-home-card]:visible .article-card__title a').first().getAttribute('href')
     assert.notEqual(secondPageHref, firstPageHref)
     await homePage.goBack()
@@ -564,7 +595,7 @@ const main = async (): Promise<void> => {
     assert.equal(await homePage.locator('[data-home-article-grid]').getAttribute('data-view'), 'grid')
     assert.equal(new URL(homePage.url()).searchParams.get('view'), 'grid')
 
-    await homePage.locator('[data-article-search]').fill('devflow')
+    await homePage.goto(`${baseUrl}/?search=devflow`, { waitUntil: 'domcontentloaded' })
     await homePage.waitForFunction(() => document.querySelectorAll('[data-home-card]:not([hidden])').length === 1)
     assert.equal(new URL(homePage.url()).searchParams.get('search'), 'devflow')
     assert.match((await homePage.locator('[data-home-filter-label]').textContent()) || '', /devflow/)
@@ -579,7 +610,10 @@ const main = async (): Promise<void> => {
     assert.ok(studyCategories.length > 0)
     assert.ok(studyCategories.every(category => category === 'study'))
 
-    await homePage.locator('[data-article-search]').fill('no-such-article-keyword-xyz')
+    await homePage.locator('[data-search-open]').first().click()
+    await homePage.locator('[data-search-input]').fill('no-such-article-keyword-xyz')
+    await homePage.keyboard.press('Enter')
+    await homePage.waitForURL(url => url.searchParams.get('search') === 'no-such-article-keyword-xyz')
     await homePage.waitForFunction(() => !document.querySelector('[data-home-empty]')?.hasAttribute('hidden'))
     assert.equal(await homePage.locator('[data-home-card]:visible').count(), 0)
 
@@ -628,12 +662,8 @@ const main = async (): Promise<void> => {
     assert.equal(await articlePage.locator('[data-comments-skeleton]').isVisible(), true)
     await articlePage.waitForFunction(() => document.querySelector('[data-comments-status]')?.textContent === '还没有评论')
 
-    const tocToggle = articlePage.locator('[data-toc-toggle]')
-    assert.equal(await tocToggle.getAttribute('aria-expanded'), 'true')
-    await tocToggle.click()
-    assert.equal(await tocToggle.getAttribute('aria-expanded'), 'false')
-    await tocToggle.click()
-    assert.equal(await tocToggle.getAttribute('aria-expanded'), 'true')
+    assert.equal(await articlePage.locator('[data-toc-toggle]').count(), 0)
+    assert.equal(await articlePage.locator('[data-toc-panel]').isVisible(), true)
 
     const tocLinks = articlePage.locator('.article-toc__link')
     assert.ok(await tocLinks.count() >= 2)

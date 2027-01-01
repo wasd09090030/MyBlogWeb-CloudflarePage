@@ -30,9 +30,6 @@ const root = document.querySelector<HTMLElement>('[data-home-browser]')
 if (root) {
   const grid = root.querySelector<HTMLElement>('[data-home-article-grid]')
   const controls = root.querySelector<HTMLElement>('[data-home-controls]')
-  const form = root.querySelector<HTMLFormElement>('[data-home-search]')
-  const searchInput = root.querySelector<HTMLInputElement>('[data-article-search]')
-  const searchCount = root.querySelector<HTMLElement>('[data-search-count]')
   const categoryButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-home-category]')]
   const viewButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-home-view]')]
   const notice = root.querySelector<HTMLElement>('[data-home-filter-notice]')
@@ -95,7 +92,11 @@ if (root) {
       window.history[mode === 'push' ? 'pushState' : 'replaceState']({}, '', next)
     }
 
-    const appendPageButton = (label: string, page: number, options: { current?: boolean, disabled?: boolean } = {}) => {
+    const appendPageButton = (
+      label: string,
+      page: number,
+      options: { current?: boolean, disabled?: boolean, ariaLabel?: string } = {}
+    ) => {
       if (!pagination) return
       const button = document.createElement('button')
       button.type = 'button'
@@ -103,6 +104,7 @@ if (root) {
       button.textContent = label
       button.dataset.homePage = String(page)
       button.disabled = Boolean(options.disabled)
+      if (options.ariaLabel) button.setAttribute('aria-label', options.ariaLabel)
       if (options.current) button.setAttribute('aria-current', 'page')
       button.addEventListener('click', () => {
         state = { ...state, page }
@@ -121,7 +123,13 @@ if (root) {
       pagination.hidden = totalPages <= 1
       if (totalPages <= 1) return
 
-      appendPageButton('←', Math.max(1, page - 1), { disabled: page === 1 })
+      const pageLabel = document.createElement('span')
+      pageLabel.className = 'home-pagination__label'
+      pageLabel.dataset.homePaginationLabel = ''
+      pageLabel.textContent = `第 ${page} / ${totalPages} 页`
+      pagination.append(pageLabel)
+
+      appendPageButton('←', Math.max(1, page - 1), { disabled: page === 1, ariaLabel: '上一页' })
       const pageNumbers = totalPages <= 7
         ? Array.from({ length: totalPages }, (_, index) => index + 1)
         : [...new Set([1, totalPages, page - 1, page, page + 1])]
@@ -139,7 +147,7 @@ if (root) {
         appendPageButton(String(pageNumber), pageNumber, { current: pageNumber === page })
         previous = pageNumber
       }
-      appendPageButton('→', Math.min(totalPages, page + 1), { disabled: page === totalPages })
+      appendPageButton('→', Math.min(totalPages, page + 1), { disabled: page === totalPages, ariaLabel: '下一页' })
     }
 
     const render = async (options: { animate?: boolean, historyMode?: 'push' | 'replace' | 'none' } = {}) => {
@@ -174,8 +182,6 @@ if (root) {
           : '暂时没有公开文章。'
       }
 
-      if (searchInput && searchInput.value !== state.search) searchInput.value = state.search
-      if (searchCount) searchCount.textContent = `${filtered.length} 篇`
       categoryButtons.forEach((button) => {
         const active = (button.dataset.homeCategory || '') === state.category
         button.classList.toggle('is-active', active)
@@ -215,7 +221,6 @@ if (root) {
 
     controls.hidden = false
     if (notice) notice.hidden = true
-    if (form) form.hidden = false
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       document.documentElement.classList.add('home-motion-ready')
     }
@@ -240,20 +245,8 @@ if (root) {
       })
     })
 
-    searchInput?.addEventListener('input', () => {
-      state = { ...state, search: searchInput.value, page: 1 }
-      void render({ historyMode: 'replace' })
-    })
-
-    form?.addEventListener('submit', (event) => {
-      event.preventDefault()
-      state = { ...state, search: searchInput?.value || '', page: 1 }
-      void render({ animate: true, historyMode: 'push' })
-    })
-
     clearButton?.addEventListener('click', () => {
       state = { ...state, search: '', category: '', page: 1 }
-      if (searchInput) searchInput.value = ''
       void render({ animate: true, historyMode: 'push' })
     })
 

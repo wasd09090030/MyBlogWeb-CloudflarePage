@@ -210,8 +210,12 @@ body.site-dialog-open { overflow: hidden; }
 }
 
 .site-search-dialog {
+  position: fixed;
+  inset: 0;
   width: min(42rem, calc(100vw - 2rem));
   max-width: none;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
   overflow: visible;
   border-radius: 1.15rem;
   background: transparent;
@@ -539,49 +543,6 @@ body.site-dialog-open { overflow: hidden; }
 .home-stat span {
   color: var(--text-secondary);
   font-size: 0.8rem;
-}
-
-.home-search {
-  margin-top: 1.15rem;
-}
-
-.home-search label {
-  display: block;
-  margin-bottom: 0.35rem;
-  color: var(--text-secondary);
-  font-size: 0.76rem;
-  font-weight: 700;
-}
-
-.home-search__control {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  max-width: 34rem;
-  padding: 0.35rem 0.45rem 0.35rem 0.9rem;
-  border: 1px solid var(--border-color-dark);
-  border-radius: 999px;
-  background: var(--card-bg);
-}
-
-.home-search input {
-  min-width: 0;
-  flex: 1;
-  padding: 0.35rem 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-}
-
-.home-search__control span {
-  flex-shrink: 0;
-  padding: 0.28rem 0.55rem;
-  border-radius: 999px;
-  background: var(--bg-secondary);
-  color: var(--text-secondary);
-  font-size: 0.74rem;
 }
 
 .page-hero {
@@ -1386,7 +1347,6 @@ body.site-dialog-open { overflow: hidden; }
 .article-toc__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 0.6rem;
   padding: 0.75rem 0.8rem;
   border-bottom: 1px solid var(--border-color);
@@ -1410,40 +1370,8 @@ body.site-dialog-open { overflow: hidden; }
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-primary) 16%, transparent);
 }
 
-.article-toc__toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.22rem 0.35rem;
-  border: 0;
-  border-radius: 0.35rem;
-  background: transparent;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 0.7rem;
-  cursor: pointer;
-}
-
-.article-toc__toggle:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-
-.article-toc__chevron {
-  display: inline-block;
-  transition: transform 0.2s ease;
-}
-
-.article-toc.is-collapsed .article-toc__chevron {
-  transform: rotate(180deg);
-}
-
 .article-toc__panel {
   padding: 0.6rem 0.65rem 0.85rem;
-}
-
-.article-toc__panel[hidden] {
-  display: none;
 }
 
 .article-toc__list {

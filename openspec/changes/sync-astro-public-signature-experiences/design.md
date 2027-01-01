@@ -95,7 +95,7 @@ CSS 使用 `@view-transition { navigation: auto; }` 和 `::view-transition-*` �
 - `src/lib/gallery-layout.ts`：Hero 分区选择、年份轨道生成、几何边界辅助。
 - `src/scripts/site-shell.ts`：导航滚动、主题、背景、快捷栏、对话框、进度条和图片加载状态。
 - `src/scripts/home-browser.ts`：首页 Welcome、随机文章、筛选、分页、视图与 URL 同步。
-- `src/scripts/article-reading.ts`：目录联动、折叠、进度和标题高亮。
+- `src/scripts/article-reading.ts`：目录联动、阅读进度、标题高亮和目录跳转。
 - `src/scripts/secondary-pages.ts`：归档和日记筛选。
 - 扩展 `src/scripts/gallery.ts`：Hero、年份轨道、分类切换、灯箱缩放拖拽与键盘操作。
 - 样式继续使用成对 `.desktop.css` / `.mobile.css`，不创建混写的新 `.styles.css`。
